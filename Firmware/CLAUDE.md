@@ -8,10 +8,10 @@ Bare-metal firmware for TinyML hearing aids on Nuvoton NuMaker-GestureAI-M55M1 (
 
 ## Commands
 
-Run commands from repository root.
+Run commands from `Firmware/`.
 
 ```bash
-# Configure active profile; updates root compile_commands.json symlink for clangd.
+# Configure active profile; updates Firmware/compile_commands.json for clangd.
 ./build.sh debug config
 ./build.sh release config
 

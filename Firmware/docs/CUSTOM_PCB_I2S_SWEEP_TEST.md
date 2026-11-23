@@ -16,7 +16,7 @@ The existing custom DMIC image is also unchanged.
 
 ## Build and run
 
-From the repository root:
+From `Firmware/`:
 
 ```powershell
 .\tools\build_custom_i2s.bat debug
@@ -26,7 +26,7 @@ From the repository root:
 The independent CMake source is `cmake/custom_i2s/`. Outputs are
 `build-custom-i2s-debug/M55M1_CustomI2s.axf` and `.bin`, with corresponding
 Release outputs under `build-custom-i2s-release/`. The build does not replace
-the root compilation database; its own `compile_commands.json` is in its build
+the firmware compilation database; its own `compile_commands.json` is in its build
 directory.
 
 In VS Code Run and Debug select:

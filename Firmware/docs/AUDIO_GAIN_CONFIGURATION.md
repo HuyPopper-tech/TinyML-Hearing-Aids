@@ -20,7 +20,7 @@ previous float value. The existing dynamics still determine the conditioned leve
 
 ## Change and build
 
-From the repository root, for example:
+From `Firmware/`, for example:
 
 ```powershell
 rtk proxy cmd /c build.bat release config
@@ -48,7 +48,7 @@ Use `build.bat debug config` first, then `build-debug` with
 changing Release does not change Debug or Probe. Existing build scripts preserve
 cached gain overrides. Editing the `set(... CACHE STRING ...)` default in
 `CMakeLists.txt` affects fresh caches; use `-D` to update an existing cache.
-The build script refreshes the root compilation database; restart clangd after
+The build script refreshes the firmware compilation database; restart clangd after
 switching profiles. Program the resulting BIN with its matching AXF.
 Previously delivered ZIP packages retain their recorded settings and hashes.
 

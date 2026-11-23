@@ -248,8 +248,8 @@ tests. Do not add a generic `hal_uart_*()` wrapper around `UART_*()`.
 - Configure the active editor/build profile before editing compile-sensitive
   code: `build.bat debug config` or `build.bat release config` on Windows;
   `./build.sh debug config` or `./build.sh release config` on POSIX systems.
-  The scripts update the root compilation database for clangd. Restart clangd
-  after switching profiles.
+  Run the scripts from `Firmware/`. They update its compilation database for
+  clangd. Restart clangd after switching profiles.
 - Use `build.bat debug build` or `./build.sh debug build` for debug builds, and
   the equivalent `release` commands for release builds. Report an Arm Compiler
   license failure as an external blocker; do not claim a binary was produced.

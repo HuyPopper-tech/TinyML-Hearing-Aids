@@ -2,8 +2,8 @@
 # "C/C++ (clangd)" extension, used for Ctrl+click go-to-definition, hover,
 # completion, diagnostics).
 #
-# The build scripts update ./compile_commands.json with the database for the
-# most recently configured Debug or Release profile. clangd finds this root
+# The build scripts update Firmware/compile_commands.json with the database for the
+# most recently configured Debug or Release profile. clangd finds this local
 # database automatically, so it always follows the active build profile.
 
 CompileFlags:

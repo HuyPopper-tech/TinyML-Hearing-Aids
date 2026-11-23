@@ -12,7 +12,7 @@ Its binaries, libraries, licenses and upstream scripts are installed under
 
 ## Install
 
-From the repository root, run the VS Code task **M55M1: Install OpenOCD Nuvoton**, or:
+Open `Firmware/` in VS Code and run **M55M1: Install OpenOCD Nuvoton**, or run this command from `Firmware/`:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\openocd\install.ps1
@@ -164,7 +164,7 @@ mean verification failed; require the explicit verification-completed message.
 
 ## Manual commands
 
-Run from the repository root. To keep a debug server alive:
+Run from `Firmware/`. To keep a debug server alive:
 
 ```powershell
 & .\tools\openocd\.runtime\bin\openocd.exe `

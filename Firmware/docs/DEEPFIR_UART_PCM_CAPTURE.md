@@ -6,7 +6,7 @@ host, audio stays stopped until the board is reset.
 
 ## Build
 
-From the firmware repository root:
+From `Firmware/`:
 
 ```powershell
 rtk proxy cmd /c build.bat release config

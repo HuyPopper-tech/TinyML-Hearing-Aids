@@ -221,7 +221,7 @@ cấp, không tự chứng thực toàn bộ target code; phải đảm bảo im
 PASS chỉ khi **zero code mismatch** đủ26441 hop; nếu khác, điều tra, không sửa
 golden/nới tolerance. Khôi phục sản phẩm bằng `build.bat debug build` (script
 reconfigure mailbox OFF). Raw Linux rerun dùng đúng Python3.13.18/TensorFlow2.20.0
-và native runtime trong source receipt, rồi chạy từ repo root Linux:
+và native runtime trong source receipt, rồi chạy từ `Firmware/` trên Linux:
 
 ```sh
 FW_PACKAGE=deepfir_r2_scratch_ptq_20261107_151431_366715/firmware_deepfir_r2_C_34c5bd074ae6_69c1c3d2

@@ -16,7 +16,7 @@ This replaces the earlier four-case HXT/HIRC suite in the clock-test build.
 
 ## Build and run
 
-From the repository root:
+From `Firmware/`:
 
 ```bat
 tools\build_custom_clock.bat debug
@@ -34,7 +34,7 @@ product image to return to it. The replay does not write CONFIG or LDROM.
 The Attach profile never flashes.
 
 `tools\build_custom_clock.bat debug config` configures without building and
-updates the root compilation database for this image. Restart clangd after
+updates the firmware compilation database for this image. Restart clangd after
 switching profiles. `build.bat debug config` restores the product editor profile.
 
 ## What is reproduced

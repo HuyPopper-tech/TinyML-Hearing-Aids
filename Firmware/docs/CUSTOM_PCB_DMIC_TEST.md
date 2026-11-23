@@ -57,7 +57,7 @@ cmake --build build-custom-dmic-debug
 ```
 
 For persistent zero PCM with L/R measured at GND, pause the CPU and run
-`source D:/TinyML-Hearing-Aids/tools/debug/pa2_clock_high_test.gdb`.
+`source D:/TinyML-Hearing-Aids/Firmware/tools/debug/pa2_clock_high_test.gdb`.
 The script temporarily makes PA1 a GPIO input with weak pull-up, checks that
 CLK reads high, waits 15 seconds for a DC measurement, then runs the existing
 PA2 weak-pull test: four cycles, 15 seconds per UP/DOWN level (about 136 seconds
@@ -145,7 +145,7 @@ The boot banner identifies `TX=PDMA1`. Periodic reports include
 
 ## Build
 
-From the repository root in PowerShell, with CMake available:
+From `Firmware/` in PowerShell, with CMake available:
 
 ```powershell
 $env:Path = "C:\Program Files\ArmCompilerforEmbedded6.24\bin;C:\ST\STM32CubeCLT_1.20.0\Ninja\bin;$env:Path"
@@ -154,7 +154,7 @@ cmake --build --preset custom-dmic-debug
 Copy-Item .\build-custom-dmic-debug\compile_commands.json .\compile_commands.json -Force
 ```
 
-Restart clangd after replacing the root compilation database. The dedicated
+Restart clangd after replacing the firmware compilation database. The dedicated
 build directory contains `M55M1_CustomDmic.axf` (symbols), `M55M1_CustomDmic.bin`
 (raw APROM image), and the linker map. Release uses the corresponding
 `custom-dmic-release` configure/build preset and `build-custom-dmic-release/`.

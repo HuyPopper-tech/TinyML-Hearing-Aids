@@ -1,5 +1,7 @@
 # Project Structure
 
+Paths below are relative to `Firmware/`. The KiCad project is in the sibling `Hardware/` directory.
+
 - `app/main.c`: product boot composition and bare-metal event loop; opt-in replay runs without audio.
 - `services/audio_pipeline/`: hop continuity, deadline/transport fault gates, PCM working set and synchronized restart.
 - `services/deepfir/deepfir_features.c`: sole analysis history ring, chronological Hamming/FFT256 and three-channel frontend.
