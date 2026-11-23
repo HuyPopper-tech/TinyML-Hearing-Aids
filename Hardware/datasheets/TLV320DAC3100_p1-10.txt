@@ -1,0 +1,642 @@
+                                    Product         Order         Technical           Tools &         Support &
+                                    Folder          Now           Documents           Software        Community
+
+
+
+                                                                                                                     TLV320DAC3100
+                                                                                           SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+
+                  TLV320DAC3100 Low-Power Stereo Audio DAC With Audio Processing
+                                and Mono Class-D Speaker Amplifier
+1 Device Overview
+
+1.1
+1
+           Features
+• Stereo Audio DAC with 95-dB SNR                                             Volume-Control Settings
+• Supports 8-kHz to 192-kHz Sample Rates                                    • Digital Sine-Wave Generator for Beeps and Key
+• Mono Class-D BTL Speaker Driver (2.5 W Into 4-Ω                             Clicks (PRB_P25)
+  or 1.6 W Into 8-Ω)                                                        • Programmable PLL for Flexible Clock Generation
+• Two Single-Ended Inputs With Mixing and Output                            • I2S, Left-Justified, Right-Justified, DSP, and TDM
+  Level Control                                                               Audio Interfaces
+• Stereo Headphone/Lineout and Mono Class-D                                 • I2C Control With Register Auto-Increment
+  Speaker Outputs Available                                                 • Full Power-Down Control
+• Microphone Bias                                                           • Power Supplies:
+• Headphone Detection                                                         – Analog: 2.7 V–3.6 V
+• 25 Built-in Digital Audio Processing Blocks                                 – Digital Core: 1.65 V–1.95 V
+  (PRB_P1 – PRB_P25) Providing Biquad and FIR                                 – Digital I/O: 1.1 V–3.6 V
+  Filters, DRC, and 3-D Structures                                            – Class-D: 2.7 V–5.5 V (SPKVDD ≥ AVDD)
+• Digital Mixing Capability                                                 • 5-mm × 5-mm 32-VQFN Package
+• Pin Control or Register Control for Digital-Playback
+
+1.2        Applications
+•      Portable Audio Devices                                               •   eBooks
+•      Mobile Internet Devices
+
+1.3        Description
+The TLV320DAC3100 device is a low-power, highly integrated, high-performance stereo audio DAC with 24-bit
+stereo playback and digital audio processing blocks.
+The device integrates headphone drivers and speaker drivers. The mono speaker driver can drive loads down to
+4 Ω. The TLV320DAC3100 device has a suite of built-in processing blocks for digital audio processing. The
+digital audio data format is programmable to work with popular audio standard protocols (I2S, left/right-justified) in
+master, slave, DSP, and TDM modes. Bass boost, treble, or EQ can be supported by the programmable digital
+signal-processing block. An on-chip PLL provides the high-speed clock needed by the digital signal-processing
+block. The volume level can be controlled either by pin control or by register control. The audio functions are
+controlled using the I2C serial bus.
+The TLV320DAC3100 device has a programmable digital sine-wave generator and is available in a 32-pin VQFN
+package.
+
+
+                                                               Device Information(1)
+                 PART NUMBER                                   PACKAGE                                  BODY SIZE (NOM)
+    TLV320DAC3100                                VQFN (32)                               5.00 mm × 5.00 mm
+
+    (1) For all available packages, see the orderable addendum at the end of the data sheet.
+
+
+
+
+1
+
+
+
+
+          An IMPORTANT NOTICE at the end of this data sheet addresses availability, warranty, changes, use in safety-critical applications,
+          intellectual property matters and other important disclaimers. PRODUCTION DATA.
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017                                                                                                        www.ti.com
+
+
+
+1.4    Functional Block Diagram
+                         AVSS           AVDD          HPVSS          HPVDD       SPKVSS            SPKVSS              SPKVDD         SPKVDD
+
+
+                                           P0/R116
+                                            7-Bit
+         VOL/MICDET                          Vol
+                                            ADC
+
+                              Left and Right                                                           Audio Output Stage
+                          Volume-Control Register                                                      Power Management
+                                 P0/R117
+                                                                                                                  P1/R33–R34
+              GPIO1         GPIO
+
+                                                                                                            De-Pop
+               SDA              2                                                                            and
+                                I C
+               SCL                                                                                         Soft Start
+
+
+                                                                                                              RC CLK
+               AIN1
+               AIN2
+                                                                                                              Analog            Mono Class-D
+                         Note: Normally,                                                                   Attenuation          Speaker Driver
+                         MCLK is PLL input;                                                               0 dB to –78 dB
+                         however, BCLK or                                                                    and Mute            6 dB to 24 dB
+                         GPIO1 can also be     P0/R63/D5–D4                                               (0.5-dB Steps)          (6-dB Steps)
+                         PLL input.
+                                                                                  Left DAC      AIN1           P1/R38              P1/R42
+                                       L Data                                                                                                    SPKP
+                                       R Data                                                                                                    SPKP
+              MCLK            PLL      (L+R)/2 Data
+                                                                                        DAC        S                                             SPKM
+                                                                                   P0/R64                                                        SPKM
+                                                                                                              Analog       Class A/B
+                                                                                                           Attenuation Headphone/Lineout
+                                                                                                          0 dB to –78 dB     Driver
+              WCLK                                                                                           and Mute     0 dB to 9 dB
+                DIN                                                                                       (0.5-dB Steps)  (1-dB Steps)
+              BCLK                                                                                             P1/R36              P1/R40
+                             Serial
+                           Interface                      Process- Digital Vol   AIN2
+                                                             ing   24 dB to                                                                      HPL
+                              and                          Blocks    Mute                     MIXER
+             RESET          Clocks                                                            P1/R35
+                                                                                                              Analog            Class-A/B
+                                                                                                           Attenuation      Headphone/Lineout
+                                                                                                          0 dB to –78 dB          Driver
+                                                                                                             and Mute          0 dB to 9 dB
+                                           P0/R63/D3–D2                                                   (0.5-dB Steps)       (1-dB Steps)
+                                                                                  Right DAC                    P1/R37              P1/R41
+                                       L Data
+                                       R Data
+                                       (L+R)/2 Data
+                                                                                    DAC            S                                             HPR
+
+                                                                                   P0/R64
+                                                                  P0/R64–R66
+
+
+
+
+                                           P1/R46      2 V/2.5 V/AVDD
+            MICBIAS
+
+
+
+
+                                                      IOVSS          IOVDD         DVSS                DVDD
+
+                                                                                                 Copyright © 2017, Texas Instruments Incorporated
+
+
+
+
+2      Device Overview                                                                                  Copyright © 2010–2017, Texas Instruments Incorporated
+                                                         Submit Documentation Feedback
+                                                      Product Folder Links: TLV320DAC3100
+                                                                                                                         TLV320DAC3100
+www.ti.com                                                                                SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+
+
+                                                                 Table of Contents
+1    Device Overview ......................................... 1            6   Detailed Description ................................... 18
+     1.1      Features .............................................. 1         6.1    Overview ............................................ 18
+     1.2      Applications ........................................... 1        6.2    Functional Block Diagram ........................... 19
+     1.3      Description ............................................ 1        6.3    Feature Description ................................. 19
+     1.4      Functional Block Diagram ............................ 2           6.4    Register Map ........................................ 64
+2    Revision History ......................................... 3           7   Application and Implementation .................... 96
+3    Pin Configuration and Functions ..................... 5                    7.1    Application Information .............................. 96
+     3.1      Pin Attributes ......................................... 5        7.2    Typical Application .................................. 96
+4    Specifications ............................................ 7          8   Power Supply Recommendations .................. 99
+     4.1      Absolute Maximum Ratings .......................... 7         9   Layout ................................................... 100
+     4.2      ESD Ratings .......................................... 7          9.1    Layout Guidelines .................................. 100
+     4.3      Recommended Operating Conditions ................ 7               9.2    Layout Example .................................... 100
+     4.4      Thermal Information .................................. 8      10 Device and Documentation Support .............. 101
+     4.5      Electrical Characteristics ............................. 8        10.1   Device Support..................................... 101
+     4.6      Power Dissipation Ratings .......................... 10           10.2   Community Resources............................. 102
+     4.7      I2S, LJF, and RJF Timing in Master Mode .......... 10             10.3   Trademarks ........................................ 102
+     4.8      I2S, LJF, and RJF Timing in Slave Mode ........... 10             10.4   Electrostatic Discharge Caution ................... 102
+     4.9      DSP Timing in Master Mode ........................ 10             10.5   Glossary............................................ 102
+     4.10     DSP Timing in Slave Mode ......................... 11         11 Mechanical Packaging and Orderable
+     4.11     I2C Interface Timing ................................. 11        Information ............................................. 102
+     4.12     Typical Characteristics .............................. 14         11.1   Packaging Information ............................. 102
+5    Parameter Measurement Information .............. 17
+
+
+2 Revision History
+                  NOTE: Page numbers for previous revisions may differ from page numbers in the current version.
+
+Changes from Revision B (April 2016) to Revision C                                                                                       Page
+    •      Added: Page 0 / Register 51 (0x33): GPIO1 In/Out Pin Control .............................................................. 73
+
+
+Changes from Revision A (May 2012) to Revision B                                                                                         Page
+    •      Added ESD Ratings table, Feature Description section, Device Functional Modes, Application and
+           Implementation section, Power Supply Recommendations section, Layout section, Device and Documentation
+           Support section, and Mechanical, Packaging, and Orderable Information section........................................... 1
+    •      Added Power-Supply Sequence section to the Feature Description section ................................................ 19
+    •      Changed Section 6.3.10.1.2 diagrams for PRB_P2/5/8/10/13/15/18/21/24/25 to reflect that the DRC_HPF filter
+           cannot be bypassed when the DRC is turned off .............................................................................. 26
+    •      Added sequence for inserting a beep in the middle of an already-playing signal and note text following script in
+           the Key-Click Functionality With Digital Sine-Wave Generator (PRB_P25) section........................................ 42
+    •      Changed PRB_Rx to PRB_Px in DAC Setup section .......................................................................... 48
+    •      Changed DOSR note in Page 0 / Register 14 by switching multiple value for Filter Type A and Filter Type C ........ 67
+    •      Changed description in Page 0 / Register 14 to remove parameters for miniDSP ......................................... 67
+    •      Deleted reference to Dig_Mic_In in Page 0 / Register 54 table for bits D2-D1 ............................................. 74
+    •      Changed values in Page 0 / Register 69 (0x45): DRC Control 2 ............................................................. 77
+    •      Changed Page 0, Register 70, bit D3-D0 decay rate value for 0000 from DR = 1.5625e–3 to DR = 0.015625 ........ 77
+    •      Switched D1 and D0 descriptions so that D1 is for SP and D0 is for HP in Page 1 / Register 30 table ................ 81
+    •      Changed Page 1 / Register 40, D1 to reserved ................................................................................. 83
+    •      Changed Page 1 / Register 41, D1 to reserved ................................................................................. 84
+
+
+
+
+Copyright © 2010–2017, Texas Instruments Incorporated                                                                 Revision History        3
+                                                           Submit Documentation Feedback
+                                                        Product Folder Links: TLV320DAC3100
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017                                                                                       www.ti.com
+
+
+
+Changes from Original (February 2010) to Revision A                                                                                         Page
+    •   Changed register 36 to register 35 in sectionSection 6.3.9.2 ................................................................. 25
+    •   Deleted Analog Volume Control for Headphone and Speaker Outputs (for D7=0) table and added table note to
+        D7=1 table. ........................................................................................................................... 45
+    •   Added D6–D0 to the Register Value column heading and changed Analog Attenuation to Analog Gain. .............. 45
+    •   Changed page 0 to page 1 in section Section 6.3.10.12.1 .................................................................... 46
+    •   Added 80 MHz ≤ (PLL_CLKIN × J.D × R/P) ≤ 110 MHz and 4 ≤ R × J ≤ 259 under Equation 7 ........................ 55
+    •   Added 80 MHz ≤ (PLL_CLKIN × J.D × R/P) ≤ 110 MHz and 4 ≤ R × J ≤ 259 under Equation 8 ........................ 55
+    •   Added Timer section and image after PLL section.............................................................................. 56
+    •   Changed the device name from TLV320DAC3101 to TLV320DAC3100 in the Digital Audio Interface section ....... 56
+    •   Changed D0=1 to Reserved in Page 1 / Register 33. .......................................................................... 82
+    •   Removed extraneous cross-references for deleted table. ..................................................................... 83
+    •   Added table note following Page 1 / Register 40 ............................................................................... 83
+    •   Added table note to Page 1 / Register 41 (0x29): HPR Driver. ............................................................... 84
+
+
+
+
+4       Revision History                                                                      Copyright © 2010–2017, Texas Instruments Incorporated
+                                                       Submit Documentation Feedback
+                                                    Product Folder Links: TLV320DAC3100
+                                                                                                                                                       TLV320DAC3100
+www.ti.com                                                                                                                  SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+
+
+3 Pin Configuration and Functions
+
+                                                                          RHB Package
+                                                                           (Top View)
+
+
+
+
+                                                         SPKVDD
+
+
+
+
+                                                                                 SPKVDD
+                                                                                          SPKVSS
+                                                                  SPKM
+
+
+
+
+                                                                                                   SPKM
+                                                                                                          DVSS
+                                                                                                                 AVDD
+                                                                          SPKP
+                                                         24       23      22     21       20       19     18     17
+                                      SPKVSS            25                                                        16        AVSS
+                                            SPKP        26                                                          15      NC
+                                             HPL        27                                                          14      AIN2
+                                       HPVDD            28                                                          13      AIN1
+                                       HPVSS            29                                                          12      MICBIAS
+                                             HPR        30                                                           11     VOL/MICDET
+                                       RESET            31                                                          10      SCL
+                                        GPIO1           32                                                              9   SDA
+                                                          1       2       3       4        5       6      7      8
+                                                                          DVDD
+
+
+                                                                                          DIN
+                                                         IOVSS
+
+
+
+
+                                                                                                          BCLK
+                                                                                                                 MCLK
+                                                                                 NC
+
+
+                                                                                                   WCLK
+                                                                  IOVDD
+
+
+
+
+                                                                                                                                    P0048-16
+
+
+
+3.1     Pin Attributes
+
+                                                                            Pin Functions
+                PIN
+                                       I/O                                                                              DESCRIPTION
+NAME                       NO.
+AIN1                        13          I      Analog input No. 1 routed to output mixer
+AIN2                        14          I      Analog input No. 2 routed to output mixer
+AVDD                        17          -      Analog power supply
+AVSS                        16          -      Analog ground
+BCLK                        7          I/O     Audio serial bit clock
+DIN                         5           I      Audio serial data input
+DVDD                        3           -      Digital power – digital core
+DVSS                        18          -      Digital ground
+GPIO1                       32         I/O     General-purpose input/output pin and multifunction pin
+HPL                         27          O      Left-channel headphone/line driver output
+HPR                         30          O      Right-channel headphone/line driver output
+HPVDD                       28          -      Headphone/line driver and PLL power
+HPVSS                       29          -      Headphone/line driver and PLL ground
+IOVDD                       2           -      Interface power
+IOVSS                       1           -      Interface ground
+MCLK                        8           I      External master clock
+MICBIAS                     12          -      Microphone bias voltage
+NC                        4, 15         I      No connection
+RESET                       31          I      Device reset
+SCL                         10         I/O     I2C control bus clock input
+SDA                         9          I/O     I2C control-bus data input
+
+
+Copyright © 2010–2017, Texas Instruments Incorporated                                                                                 Pin Configuration and Functions    5
+                                                           Submit Documentation Feedback
+                                                        Product Folder Links: TLV320DAC3100
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017                                                                                www.ti.com
+
+
+
+                                                  Pin Functions (continued)
+             PIN
+                                  I/O                                             DESCRIPTION
+NAME                   NO.
+SPKM                  19, 23      I/O    Cass-D speaker driver inverting output
+SPKP                  22, 26             Class-D speaker driver noninverting output
+SPKVDD                21, 24             Class-D speaker driver power supply
+SPKVSS                20, 25             Class-D speaker driver power-supply ground
+                                         Volume control or headphone detection. Note that microphone detection is also available on
+VOL/MICDET              11         I
+                                         devices that have an ADC.
+WCLK                     6        I/O    Audio serial word clock
+
+
+
+
+6      Pin Configuration and Functions                                                 Copyright © 2010–2017, Texas Instruments Incorporated
+                                                   Submit Documentation Feedback
+                                                Product Folder Links: TLV320DAC3100
+                                                                                                                             TLV320DAC3100
+www.ti.com                                                                                    SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+
+
+4 Specifications
+
+4.1       Absolute Maximum Ratings
+over operating free-air temperature range (unless otherwise noted) (1)
+                                                                                       MIN                           MAX                      UNIT
+AVDD to AVSS                                                                           –0.3                           3.9                      V
+DVDD to DVSS                                                                           –0.3                           2.5                      V
+HPVDD to HPVSS                                                                         –0.3                           3.9                      V
+SPKVDD to SPKVSS                                                                       –0.3                           6                        V
+IOVDD to IOVSS                                                                         –0.3                           3.9                      V
+Digital input voltage                                                               IOVSS – 0.3                   IOVDD + 0.3                  V
+Analog input voltage                                                                AVSS – 0.3                    AVDD + 0.3                   V
+Operating temperature                                                                  –40                            85                       °C
+Junction temperature (TJ Max)                                                                                        105                       °C
+Storage temperature, Tstg                                                              –55                           150                       °C
+(1)    Stresses beyond those listed under Absolute Maximum Ratings may cause permanent damage to the device. These are stress ratings
+       only, and functional operation of the device at these or any other conditions beyond those indicated under Recommended Operating
+       Conditions is not implied. Exposure to absolute-maximum-rated conditions for extended periods may affect device reliability.
+
+4.2       ESD Ratings
+                                                                                                                            VALUE           UNIT
+                                                                                                     (1)
+               Electrostatic           Human-body model (HBM), per ANSI/ESDA/JEDEC JS-001                                    ±2000
+V(ESD)                                                                                                                                        V
+               discharge               Charged-device model (CDM), per JEDEC specification JESD22-C101 (2)                   ±1000
+(1)    JEDEC document JEP155 states that 500-V HBM allows safe manufacturing with a standard ESD control process.
+(2)    JEDEC document JEP157 states that 250-V CDM allows safe manufacturing with a standard ESD control process.
+
+4.3       Recommended Operating Conditions
+over operating free-air temperature range (unless otherwise noted)
+                                                                                                           MIN       NOM          MAX         UNIT
+         (1)                                                                          (2)
+AVDD                                                             Referenced to AVSS                         2.7        3.3            3.6
+DVDD                                                             Referenced to DVSS (2)                    1.65        1.8           1.95
+                                                                                                                                               V
+HPVDD                 Power-supply voltage                       Referenced to HPVSS (2)                    2.7        3.3            3.6
+SPKVDD (1)                                                       Referenced to SPKVSS (2)                   2.7                       5.5
+IOVDD                                                            Referenced to IOVSS (2)                    1.1        3.3            3.6
+                                                                 Resistance applied across class-D
+                      Speaker impedance                                                                      4                                 Ω
+                                                                 ouput pins (BTL)
+                      Headphone impedance                        AC coupled to RL                           16                                 Ω
+VI                    Analog audio full-scale input voltage      AVDD = 3.3 V, single-ended                         0.707                     VRMS
+                      Stereo line output load impedance          AC coupled to RL                                      10                     kΩ
+         (3)
+MCLK                  Master clock frequency                     IOVDD = 3.3 V                                                        50      MHz
+fSCL                  SCL clock frequency                                                                                            400      kHz
+TA                    Operating free-air temperature                                                       –40                        85       °C
+(1)    To minimize battery-current leakage, the SPKVDD voltage level should not be below the AVDD voltage level.
+(2)    All grounds on board are tied together, so they should not differ in voltage by more than 0.2-V maximum for any combination of ground
+       signals. By use of a wide trace or ground plane, ensure a low-impedance connection between HPVSS and DVSS.
+(3)    The maximum input frequency must be 50 MHz for any digital pin used as a general-purpose clock.
+
+
+
+
+Copyright © 2010–2017, Texas Instruments Incorporated                                                                        Specifications          7
+                                                           Submit Documentation Feedback
+                                                        Product Folder Links: TLV320DAC3100
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017                                                                                                                www.ti.com
+
+
+
+4.4       Thermal Information
+                                                                                                                                       TLV320DAC3100
+                                                 THERMAL METRIC (1)                                                                     RHB (VQFN)               UNIT
+                                                                                                                                          32 PINS
+RθJA                 Junction-to-ambient thermal resistance                                                                                 31.4                °C/W
+RθJC(top)            Junction-to-case (top) thermal resistance                                                                              21.9                °C/W
+RθJB                 Junction-to-board thermal resistance                                                                                   5.6                 °C/W
+ψJT                  Junction-to-top characterization parameter                                                                             0.2                 °C/W
+ψJB                  Junction-to-board characterization parameter                                                                           5.6                 °C/W
+RθJC(bot)            Junction-to-case (bottom) thermal resistance                                                                           0.9                 °C/W
+(1)    For more information about traditional and new thermal metrics, see the Semiconductor and IC Package Thermal Metrics application
+       report..
+
+4.5       Electrical Characteristics
+At 25°C, AVDD = HPVDD = IOVDD = 3.3 V, SPKVDD = 3.6 V, DVDD = 1.8 V, fS (audio) = 48 kHz, CODEC_CLKIN = 256 ×
+fS, PLL = Off, VOL/MICDET pin disabled (unless otherwise noted)
+                  PARAMETER                                                        TEST CONDITIONS                                         MIN       TYP     MAX     UNIT
+INTERNAL OSCILLATOR-RC_CLK
+             Oscillator frequency                                                                                                                     8.2            MHz
+VOLUME CONTROL PIN (ADC); VOL/MICDET pin enabled
+                                                  VOL/MICDET pin configured as volume control (page 0 / register 116, bit D7 = 1 and                         0.5 x
+             Input voltage range                                                                                                             0                          V
+                                                  page 0 / register 67, bit D7 = 0)                                                                         AVDD
+             Input capacitance                                                                                                                         2              pF
+             Volume control steps                                                                                                                    128             Steps
+MICROPHONE BIAS
+                                                  Page 1 / register 46, bits D1–D0 = 10                                                    2.25       2.5    2.75
+             Voltage output                                                                                                                                             V
+                                                  Page 1 / register 46, bits D1–D0 = 01                                                                2
+                                                  At 4-mA load current, page 1 / register 46, bits D1–D0 = 10 (MICBIAS = 2.5 V)                        5
+             Voltage regulation                                                                                                                                       mV
+                                                  At 4-mA load current, page 1 / register 46, bits D1–D0 = 01 (MICBIAS = 2 V)                          7
+AUDIO DAC
+DAC HEADPHONE OUTPUT, AC-coupled load = 16 Ω (single-ended), driver gain = 0 dB, parasitic capacitance = 30 pF
+             Full-scale output voltage (0 dB)     Output common-mode setting = 1.65 V                                                               0.707            VRMS
+SNR          Signal-to-noise ratio                Measured as idle-channel noise, A-weighted (1) (2)                                        80        95              dB
+THD          Total harmonic distortion            0-dBFS input                                                                                       –85      –65     dB
+THD+N        Total harmonic distortion + noise    0-dBFS input                                                                                       –82      –60     dB
+             Mute attenuation                                                                                                                         87              dB
+PSRR         Power-supply rejection ratio (3)     Ripple on HPVDD (3.3 V) = 200 mVp-p at 1 kHz                                                       –62              dB
+                                                  RL = 32 Ω, THD+N = –60 dB                                                                           20
+PO           Maximum output power                                                                                                                                    mW
+                                                  RL = 16 Ω, THD+N = –60 dB                                                                           60
+
+(1)    Ratio of output level with 1-kHz full-scale sine-wave input, to the output level with the inputs short-circuited, measured A-weighted over a
+       20-Hz to 20-kHz bandwidth using an audio analyzer.
+(2)    All performance measurements done with 20-kHz low-pass filter and, where noted, A-weighted filter. Failure to use such a filter may
+       result in higher THD+N and lower SNR and dynamic range readings than shown in the Electrical Characteristics. The low-pass filter
+       removes out-of-band noise, which, although not audible, may affect dynamic specification values.
+(3)    DAC to headphone-out PSRR measurement is calculated as PSRR = 20 × log(∆VHPL / ∆VHPVDD).
+
+
+
+
+8         Specifications                                                                                           Copyright © 2010–2017, Texas Instruments Incorporated
+                                                                  Submit Documentation Feedback
+                                                               Product Folder Links: TLV320DAC3100
+                                                                                                                                                      TLV320DAC3100
+www.ti.com                                                                                                          SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+
+
+Electrical Characteristics (continued)
+At 25°C, AVDD = HPVDD = IOVDD = 3.3 V, SPKVDD = 3.6 V, DVDD = 1.8 V, fS (audio) = 48 kHz, CODEC_CLKIN = 256 ×
+fS, PLL = Off, VOL/MICDET pin disabled (unless otherwise noted)
+                    PARAMETER                                                          TEST CONDITIONS                                       MIN      TYP      MAX     UNIT
+DAC LINEOUT (HP Driver in Lineout Mode)
+SNR            Signal-to-noise ratio                     Measured as idle-channel noise, A-weighted                                                    95              dB
+THD            Total harmonic distortion                 0-dBFS input, 0-dB gain                                                                      –86              dB
+THD+N          Total harmonic distortion + noise         0-dBFS input, 0-dB gain                                                                      –82              dB
+DAC DIGITAL INTERPOLATION FILTER CHARACTERISTICS
+See Section 6.3.10.1.4 for DAC interpolation filter characteristics.
+DAC Output to Class-D SPEAKER OUTPUT; Load = 4 Ω (Differential), 50 pF
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = 0 dBFS, CM = 1.8 V, class-D gain
+                                                                                                                                                       2.3
+                                                         = 6 dB, THD = –16.5 dB
+               Output voltage                                                                                                                                          VRMS
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = –2 dBFS, CM = 1.8 V, class-D
+                                                                                                                                                       2.1
+                                                         gain = 6 dB, THD = –20 dB
+               Output, common-mode                       SPKVDD = 3.6 V, BTL measurement, DAC input = mute, class-D gain = 6 dB                        1.8              V
+                                                         SPKVDD = 3.6 V, BTL measurement, class-D gain = 6 dB, measured as idle-channel
+SNR            Signal-to-noise ratio                                                                                                                   88              dB
+                                                         noise, A-weighted (with respect to full-scale output value of 2.3 VRMS) (1) (2)
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = –6 dBFS, CM = 1.8 V, class-D
+THD            Total harmonic distortion                                                                                                              –65              dB
+                                                         gain = 6 dB
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = –6 dBFS, CM = 1.8 V, class-D
+THD+N          Total harmonic distortion + noise                                                                                                      –63              dB
+                                                         gain = 6 dB
+                                              (4)
+PSRR           Power-supply rejection ratio              SPKVDD = 3.6 V, BTL measurement, ripple on SPKVDD = 200 mVp-p at 1 kHz                       –44              dB
+               Mute attenuation                                                                                                                       110              dB
+                                                         SPKVDD = 3.6 V, BTL measurement, CM = 1.8 V, class-D gain = 18 dB, THD = 10%                   1               W
+PO             Maximum output power                      SPKVDD = 4.3 V, BTL measurement, CM = 1.8 V, class-D gain = 18 dB, THD = 10%                  1.5              W
+                                                         SPKVDD = 5.5 V, BTL measurement, CM = 1.8 V, class-D gain = 18 dB, THD = 10%                  2.5              W
+DAC Output to Class-D Speaker Output; Load = 8 Ω (Differential), 50 pF
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = 0 dBFS, CM = 1.8 V, class-D gain
+                                                                                                                                                       2.2             VRMS
+                                                         = 6 dB, THD = –16.5 dB
+               Output voltage
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = –2 dBFS, CM = 1.8 V, class-D
+                                                                                                                                                       2.1             VRMS
+                                                         gain = 6 dB, THD = –20 dB
+               Output, common-mode                       SPKVDD = 3.6 V, BTL measurement, DAC input = mute, class-D gain = 6 dB                        1.8              V
+                                                         SPKVDD = 3.6 V, BTL measurement, class-D gain = 6 dB, measured as idle-channel
+SNR            Signal-to-noise ratio                                                                                                                   87              dB
+                                                         noise, A-weighted (with respect to full-scale output value of 2.2 VRMS)
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = –6 dBFS, CM = 1.8 V, class-D
+THD            Total harmonic distortion                                                                                                              –67              dB
+                                                         gain = 6 dB
+                                                         SPKVDD = 3.6 V, BTL measurement, DAC input = –6 dBFS, CM = 1.8 V, class-D
+THD+N          Total harmonic distortion + noise                                                                                                      –66              dB
+                                                         gain = 6 dB
+PSRR           Power-supply rejection ratio (4)          SPKVDD = 3.6 V, BTL measurement, ripple on SPKVDD = 200 mVp-p at 1 kHz                       –44              dB
+               Mute attenuation                                                                                                                       110              dB
+                                                         SPKVDD = 3.6 V, BTL measurement, CM = 1.8 V, class-D gain = 18 dB, THD = 10%                  0.7
+PO             Maximum output power                      SPKVDD = 4.3 V, BTL measurement, CM = 1.8 V, class-D gain = 18 dB, THD = 10%                   1               W
+                                                         SPKVDD = 5.5 V, BTL measurement, CM = 1.8 V, class-D gain = 18 dB, THD = 10%                  1.6
+               Output-stage leakage current for direct
+                                                       SPKVDD = 4.3 V, device is powered down (power-up-reset condition)                               80              nA
+               battery connection
+DAC POWER CONSUMPTION
+For DAC power consumption based on the selected processing block, see Section 6.3.8.
+DIGITAL INPUT/OUTPUT
+               Logic family                                                                                                                          CMOS
+                                                                                                                                             0.7 ×
+                                                         IIH = 5 µA, IOVDD = 1.6 V
+VIH                                                                                                                                        IOVDD
+                                                         IIH = 5 µA, IOVDD = 1.6 V                                                         IOVDD
+                                                                                                                                                               0.3 ×
+                                                         IIL = 5 µA, IOVDD = 1.6 V                                                           –0.3
+VIL                                                                                                                                                          IOVDD
+               Logic Level                                                                                                                                              V
+                                                         IIL = 5 µA, IOVDD = 1.6 V                                                                                0
+                                                                                                                                             0.8 ×
+VOH                                                      IOH = 2 TTL loads
+                                                                                                                                           IOVDD
+                                                                                                                                                               0.1 ×
+VOL                                                      IOL = 2 TTL loads
+                                                                                                                                                             IOVDD
+               Capacitive load                                                                                                                         10               pF
+
+(4)    DAC to speaker-out PSRR is a differential measurement calculated as PSRR = 20 × log(∆VSPK(P + M) / ∆VSPKVDD) .
+
+
+
+Copyright © 2010–2017, Texas Instruments Incorporated                                                                                                 Specifications          9
+                                                                          Submit Documentation Feedback
+                                                                       Product Folder Links: TLV320DAC3100
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017                                                                                     www.ti.com
+
+
+
+4.6      Power Dissipation Ratings
+This data was taken using 2-oz. (0,071-mm thick) trace and copper pad that is soldered to a JEDEC high-K, standard 4-layer
+3-inch × 3-inch (7,62-cm × 7,62-cm) PCB.
+         Power Rating at 25°C                   Derating Factor          Power Rating at 70°C               Power Rating at 85°C
+                  2.3 W                          28.57 mW/°C                        1W                                 0.6 W
+
+
+4.7      I2S, LJF, and RJF Timing in Master Mode
+All specifications at 25°C, DVDD = 1.8 V. Note: All timing specifications are measured at characterization but not tested at
+final test. See Figure 4-1.
+                                                                               IOVDD = 1.1 V              IOVDD = 3.3 V
+                                  PARAMETER                                                                                           UNIT
+                                                                                    MIN        MAX          MIN          MAX
+td(WS)               WCLK delay                                                                    45                      20          ns
+td(DO-WS)            WCLK to delay (for LJF mode only)                                             45                      20          ns
+td(DO-BCLK)          BCLK to delay                                                                 45                      20          ns
+ts(DI)               DIN setup                                                         8                       6                       ns
+th(DI)               DIN hold                                                          8                       6                       ns
+tr                   Rise time                                                                     25                      10          ns
+tf                   Fall time                                                                     25                      10          ns
+
+
+4.8      I2S, LJF, and RJF Timing in Slave Mode
+All specifications at 25°C, DVDD = 1.8 V. Note: All timing specifications are measured at characterization but not tested at
+final test. See Figure 4-2.
+                                                                             IOVDD = 1.1 V                IOVDD = 3.3 V
+                                 PARAMETER                                                                                             UNIT
+                                                                                    MIN        MAX            MIN         MAX
+tH(BCLK)            BCLK high period                                                 35                         35                      ns
+tL(BCLK)            BCLK low period                                                  35                         35                      ns
+ts(WS)              WCLK setup                                                         8                           6                    ns
+th(WS)              WCLK hold                                                          8                           6                    ns
+td(DO-WS)           WCLK to delay (for LJF mode only)                                              45                          20       ns
+td(DO-BCLK)         BCLK to delay                                                                  45                          20       ns
+ts(DI)              DIN setup                                                          8                           6                    ns
+th(DI)              DIN hold                                                           8                           6                    ns
+tr                  Rise time                                                                      4                            4       ns
+tf                  Fall time                                                                      4                            4       ns
+
+
+4.9      DSP Timing in Master Mode
+All specifications at 25°C, DVDD = 1.8 V. Note: All timing specifications are measured at characterization but not tested at
+final test. See Figure 4-3.
+                                                                          IOVDD = 1.1 V                 IOVDD = 3.3 V
+                                PARAMETER                                                                                             UNIT
+                                                                             MIN            MAX            MIN           MAX
+td(WS)               WCLK delay                                                               45                           20          ns
+td(DO-BCLK)          BCLK to delay                                                            45                           20          ns
+ts(DI)               DIN setup                                                  8                             8                        ns
+th(DI)               DIN hold                                                   8                             8                        ns
+tr                   Rise time                                                                25                           10          ns
+tf                   Fall time                                                                25                           10          ns
+
+
+
+
+10       Specifications                                                                Copyright © 2010–2017, Texas Instruments Incorporated
+                                                    Submit Documentation Feedback
+                                                 Product Folder Links: TLV320DAC3100
+

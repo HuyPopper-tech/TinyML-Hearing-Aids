@@ -1,0 +1,686 @@
+              R
+
+
+
+
+UMW                                                                                          TP4054
+                                                 Miniature linear battery management chip
+
+Summary
+  TP4054 is a perfect single-chip constant current / constant voltage linear power management chip for lithium-
+  ion batteries.It's portable and small in size Use.What's more, TP4054 is specially designed for USB power
+  supply specifications.Due to the internal MOSFET structure, external resistance and blocking diode are not
+  required in application.In high energy operation and high peripheral temperature, the thermal feedback can
+  control the charging current to reduce the chip temperature.
+  The charging voltage is limited to 4.2V and the charging current is regulated by resistance.After reaching
+  the target charging voltage, when the charging current is reduced to 1 / 10 ofthe set value, The TP4054 will
+  automatically end the charging process.Tp4054 can also be set in the stop working state to reduce the power
+  supply current to μA 2 5 .
+  TP4054 ensures that the chip will automatically enter the protection state when the battery is connected
+  reversely, so as to ensure that the IC will not be broken down and lead to battery self discharge
+  accidents.Other features include: charging current monitoring, input low voltage blocking, automatic
+  recharging and signs of full and start charging.
+
+
+
+
+  Characteristic
+  ◆ Instantaneous withstand voltage 11V           Application
+  ◆The charging current can reach 500mA by        ◆ Mobile phone, PDA, MP3
+   programming
+  ◆No MOSFET, sensing resistor and blocking       ◆ Bluetooth application
+   diode are required
+  ◆Full linear charging management of lithium-
+    ion battery with small size
+  ◆The constant current / constant voltage
+    operation and thermal regulation make the                                    VCC
+                                                            PROG
+    battery management more effective, and
+    there is no danger of excessive heat
+                                                              5                    4
+  ◆Single chip lithium ion battery management
+    from USB interface
+  ◆4.2V preset charging voltage with an
+   accuracy of±1%
+  ◆Monitoring of charging current output
+  ◆Charging status indicator                                  1         2         3
+  ◆ 1 / 10 charging current termination
+   Stop work at 25μA current                                CHRG       GND       BAT
+  ◆ 2.9v trickle charging threshold voltage
+    Soft start limits surge current                        TP4054 is packaged in SOT-23-5L
+    Battery reverse connection protection
+
+
+
+
+www.umw-ic.com                                    1                      UTD Semiconductor Co.,Limited
+                      R
+
+
+
+
+UMW                                                                                                                                        TP4054
+                                                                                 Miniature linear battery management chip
+
+Typical application circuit
+
+
+
+
+ Basic circuit
+                 Single lithium battery charger
+
+    VIN                        4
+                                     VCC                        3
+                                                      BAT
+ 4.5V-6.5V
+                               5     PROG
+
+                                            GND
+       4.7μF                                                                     4.2V lithium battery
+                           2k                 2 10μF
+
+
+
+
+ Typical circuit
+
+                                   USB / adapter power lithium charger
+             USB
+             power                                                  5       2.5K
+             supply                                   PROG
+       5V
+       adapter
+                                                                        10K
+                               4     VCC                                                100mA/
+                                                                                        500mA
+                                                       BAT          3
+                                                                                         Cµ
+
+               1K                           GND
+                4.7μF                             2             10μF
+                                                                        lithiu
+                                                                m battery
+
+         Fully functional single lithium battery charger                                    Lithium charger with reverse input protection
+
+                                             VIN=5V
+                                                                                                 5V
+
+                                                                            1K
+                                            4
+                                                                                                 adapter
+                                            VCC                                                                                    500mA
+                                                                                                           4
+                                                            1                                                  VCC
+                                                                                                                            BAT
+                               5                  CHRG                                                                            3
+                                    PROG                                                                   5
+                                                                                                               PROG
+                                                             500mA
+                                                   BAT
+                                                            3                                                         GND
+
+       4.7μF              2K                GND                                                  4.7μF 2K              2          10μF
+                                              2             10μF
+
+
+
+
+www.umw-ic.com                                                                     2                             UTD Semiconductor Co.,Limited
+                                                                                                                             Semiconductor Co.,
+                                                                                                                             Ltd
+                R
+
+
+
+
+UMW                                                                                                     TP4054
+                                                           Miniature linear battery management chip
+Pin description
+                                        PROG                      VCC
+
+
+                                          5                         4
+
+
+
+
+                                          1           2            3
+
+                                        CHRG        GND           BAT
+
+  Pin number     Pin name                          describe
+
+      1             CHRG        Open drain state of charge output.
+      2             GND         Ground terminal.
+      3             BAT         Charging current output.
+      4             VCC         Positive input voltage.
+                                Charging current programming, charging
+      5             PROG
+                                current monitoring and closing terminal.
+
+
+
+Pin function
+CHRG (pin 1): open drain state output.When charging, the CHRG port is placed at low potential by a built-in n-channel
+MOSFET.When the charging is completed, the CHRG shows a high resistance state.When TP4054 detects low electrical
+locking condition, CHRG presents high resistance state.When a 1 is connected between bat pin and groundμF capacitance,
+you can complete the battery is connected to good indication, when there is no battery, LED light will flash quickly.
+
+GND (pin 2): ground terminal.
+
+Bat (pin 3): charging current output.The charging current is supplied to the battery and the floating voltage is
+controlled to reach 4.2V.When the battery is reversely connected, the internal protection circuit protects the ESD
+diode of Vbat from being burnt out, and a current of about 0.7ma is formed between GND and bat.
+
+VCC (pin 4): provides positive voltage input.Power the charger.VCC can be 4.25v to 6.5V and must have at least 1μBypass
+
+capacitance of F.If
+When the voltage difference between bat pin end voltage and VCC is less than 30mV, TP4054 enters shutdown state and bat
+current drops to 2μA Below a.
+
+Prog (pin 5): charging current programming, charging current monitoring and closing terminal.The charging current is
+controlled by a resistance connected to the ground with an accuracy of 1%.This port provides 1V voltage at constant
+charging current.80)llowing formula can be used to calculate the voltage ofR = 80) in all charging states×1000。The
+prog port can also be used to turn off the charger.The programming resistor can be separated from the ground terminal
+through the pull-up 2μA current source raises prog
+Port voltage.When the limit shutdown voltage of 1.21v is reached, the actuator will stop working, and the charging will
+end, and the input current will drop to 25μA 。 The clamp off voltage of this port is about 2.4V.Supplying this port
+with a voltage above the pinch off voltage will result in a high current of 1.5 ma.The combination of prog and ground
+terminal will make the charger return to normal state.
+
+
+
+
+www.umw-ic.com                                                3                   UTD Semiconductor Co.,Limited
+                                                                                            Semiconductor Co.,
+                                                                                            Ltd
+                                 R
+
+
+
+
+   UMW                                                                                                                                                                TP4054
+                                                                                                              Miniature linear battery management chip
+   characteristic curve
+
+                    Charge Current Vsprog Pin Voltage                                                                         PROG Pin Current VS PROG Pin
+                  600                                                                                                           Voltage(Pull-Up Current )
+                  500                                                                                                 4
+                  400
+      IBAT(mA)
+
+
+
+
+                                                                                                                      3
+
+
+
+
+                                                                                                          IPROG(uA)
+                  300
+                                                                                                                      2
+                  200
+                  100                                                                                                 1
+
+                    0                                                                                                 0
+                         0.09889 0.62483 0.68192 0.77348 0.80323 0.85039 0.90314 0.94854   0.98982
+                                                                                                                              2     2.1     2.2 2.3 2.4         2.5    2.6
+                                                    VPROG(V)                                                                                   VPROG(V)
+
+
+Relation curve between charging current and prog pin voltage                                                                  Relation between prog pin and pull current
+
+                  Regulated Output (FlOAT) Voltage VS                                                                     Regulated Output (FlOAT) Voltage VS
+                            Charge Current                                                                                          Supply Voltage
+                  4.25                                                                                                 4.23
+                   4.2
+                  4.15
+      VFLOAT(V)
+
+
+
+
+                                                                                                         VFLOAT(V)
+
+
+
+
+                                                                                                                      4.229
+                   4.1
+                  4.05
+                     4                                                                                                4.228
+                  3.95
+                   3.9                                                                                                4.227
+                            0 102.7 234.9 384 410 489 536 565 585 606                                                             4.3     4.5    5    5.5   6         6.5
+                                                IBAT(mA)                                                                                             VCC(V)
+
+
+             Relationship between floating                                                                                 Relationship between floating charge
+         charging voltage and charging current                                                                              voltage and power supply voltage
+
+
+
+
+   www.umw-ic.com                                                                                    4                                          UTD Semiconductor Co.,Limited
+                                                                                                                                                        Semiconductor Co.,
+                                                                                                                                                        Ltd
+                                  R
+
+
+
+
+UMW                                                                                                                            TP4054
+                                                                             Miniature linear battery management chip
+
+
+                        CHRG Pin I-V Curve (Strong Pull-
+                                 Down State)
+                       40
+
+                       30
+           ICHRG(mA)
+
+
+
+
+                       20
+
+                       10
+
+                        0
+                                  0.5   1    2   3   4    5     6
+                                            VCHRG(V)
+
+
+                                        I-V curve                                                 Relationship between charging
+                                                                                                  voltage and charging current
+
+                        Charge Current VS Supply Voltage
+                                                                                               Trickle Charge Current VS Supply
+     500                                                                                                    Voltage
+     400                                                                                  60
+IBAT(mA)
+
+
+
+
+     300
+                                                                              TRIKL(mA)
+
+
+
+
+                                                                                          40
+     200
+                                                              PROG=2K
+     100                                                                                  20                                      PROG=10K
+                                                              PROG=10K
+               0                                                                                                                  PROG=2K
+                            4   4.2 4.5 5 5.5   6   6.5                                   0
+                                       VCC(V)                                                    4.2 4.5   5 5.5    6   6.5
+                                                                                                           VCC(V)
+
+
+                            Relationship between charging                                           Relationship between trickle
+                             current and supply voltage                                              current and supply voltage
+
+
+
+
+www.umw-ic.com                                                           5                                  UTD Semiconductor Co.,Limited
+                                                                                                                        Semiconductor Co.,
+                                                                                                                        Ltd
+                   R
+
+
+
+
+UMW                                                                                                                                                         TP4054
+                                                                          Miniature linear battery management chip
+
+
+Working principle
+    TP4054 is a single lithium ion battery charger with constant current / constant voltage algorithm.It
+can provide a maximum charging current of about 500MA (with the help of a thermally designed PCB layout)
+and an internal p-channel power MOSFET and thermal regulation circuit.There is no need to isolate diodes
+or external current detection resistors.
+
+
+                                       VBAT＞2.9V
+
+
+
+
+          Turn off mode                  Pre charge mode
+       VDD<3.6V VDD<VBAT
+                                                                                                                                                        No charging current
+                           VBAT<2.9V     Charging current   VBAT＞2.9V                       VBAT=4.1V
+                                                                                                         Constant voltage 10I   Charging        BAT
+
+             Battery                                                     Constant current                                                               at the end of
+                                             = 1 / 10ibat                                                                       current < 1 /
+                                                                        charging mode                   charging mode
+             reverse
+                                            CHRG = strong                                               charging voltage
+                                                                                                                                                       charging CHRG = high
+         connection CHRG                                                charging current                                                              impedance
+                                             pull down                                                  = 4.2V CHRG =
+        = high impedance                                                = IBAT CHRG =
+                                                                                                        strong pull-down
+                                                                        strong pull-down
+
+
+
+
+Normal charging cycle
+
+    A charging cycle begins when the VCC pin voltage rises above the UVLO threshold level and a set resistor
+with an accuracy of 1% is connected between the prog pin and the ground, or when a battery is connected to
+the charger output.If the bat pin level is lower than 2.9v, the charger enters trickle charging mode.In this
+mode, TP4054 provides about 1 / 10 of the set charging current,In order to raise the current to a safe level
+to achieve full current charging.
+    When the bat pin voltage rises to more than 2.9v, the charger will enter the constant current mode and
+provide the battery with a constant warm current.When the bat pin voltage reaches the final floating charge
+voltage (4.2V), it enters the constant voltage mode and the charging current begins to decrease.When the
+charging current drops to 1 / 10 of the set value, the charging cycle ends.
+
+Setting of charging current
+
+    The charging current is set using a resistor connected between the prog pin and ground.Current charging
+current is 1000 times of the output current of prog pin.The following formula is used to calculate the
+resistor and charge current:
+
+
+
+
+The charging current output from bat pin can be determined at any time by monitoring the voltage of prog pin.
+The formula is as follows:
+
+
+
+
+www.umw-ic.com                                                                6                                         UTD Semiconductor Co.,Limited
+                                                                                                                                        Semiconductor Co.,
+                                                                                                                                        Ltd
+                R
+
+
+
+
+UMW                                                                                         TP4054
+                                                 Miniature linear battery management chip
+
+The relationship between rprog and charging current is determined as follows:
+
+
+                                     RPROG(K)               IBAT(mA)
+                                        1.4                    600
+                                         2                     500
+                                        2.2                    400
+                                        3                      300
+                                        5                      200
+                                        10                     100
+Battery reverse connection protection function
+    P4054 has the function of lithium battery reverse connection protection. The positive and negative
+    poles of the gear lithium battery are reversely connected to the current output pin of ltc4054es5-4.2tr.
+    TP4054 will shut down to display the fault status, without charging current.In the case of reverse
+    connection, the power supply voltage should be about 5V of standard voltage and should not exceed 8V.If
+    the power supply voltage is too high, the chip voltage difference will exceed 10V when the battery
+    voltage is reversed.
+
+State of charge indicator (CHRG)
+
+    TP4054 has an open drain state indicating the output "CHRG".When the charger is in charge, the CHRG is
+    pulled to low power.
+    In other states, CHRG is in high resistance state.When the battery is not connected to the charger, the
+    CHRG output pulse signal indicates that no battery is installed.When the external capacitance of bat pin
+    at the battery connection terminal is 10uF, the CHRG flicker cycle is about 0.5-2 seconds.When the state
+    indication function is not used, the unused state indication output terminal is connected to the ground.
+
+                                     Status of charging
+                                        indicator with         CHRG
+                                           battery
+                                       Normal state of          Everbr
+                                            charge                ight
+                                     Battery full state        Extinguish
+                                       Battery reverse
+                                      connection, power      Extinguish
+                                    supply under voltage
+                                    No battery power on        twinkle
+Thermal limit
+
+    If the chip temperature attempts to rise above the preset value of about 120 ℃, an internal thermal
+    feedback loop will reduce the set charging current.This function prevents
+    The TP4054 overheats and allows the user to increase the upper limit of the power handling capacity of a
+    given circuit board without the risk of damaging the TP4054.
+    Under the premise that the charger will automatically reduce the current under the worst-case conditions,
+    the charging current can be set according to the typical (not the worst-case) ambient temperature.Power
+    considerations for SOT-23 will be further discussed in the "thermal considerations" section.
+
+
+www.umw-ic.com                                     7                        UTD Semiconductor Co.,Limited
+                                                                                   Semiconductor Co.,
+                                                                                   Ltd
+                  R
+
+
+
+
+UMW                                                                                                      TP4054
+                                          Miniature linear battery management chip
+ Structur e diagram
+
+
+                                                                              4
+                                                                              VCC
+          120℃
+                       TA                              1X
+           TDIE                                                                                          1000X
+
+
+
+
+                                                                                          5μA                 BAT
+                                                               MA                                                   3
+
+                                                                                                         R1
+
+
+                                                                                  VA
+                                CA
+                                                                                                         R2
+
+
+
+
+                      SHDN           C1                                                 REF
+                                                                                       1.21V
+                                                                    R3
+                                                                    1V
+
+                                                                   R4
+                                     C2                            0.1V
+          CHRG
+      1
+                                                                   R5
+                      STANDBY
+
+                                                             3μA
+                                             TO
+                                                                    VCC
+                                     C3     BAT
+                                            2.9V
+                                                            PROG                               GND
+                                                        5                                            2
+                                                                          RPROG
+
+
+
+
+www.umw-ic.com                                     8                         UTD Semiconductor Co.,Limited
+                                                                                       Semiconductor Co.,
+                                                                                       Ltd
+              R
+
+
+
+
+ UMW                                                                                        TP4054
+                                           Miniature linear battery management chip
+ Maximum rating (Note 1)
+
+
+                  Symbol                                           Range          Company
+                                   Symbol description
+                     VCC     input voltage                    Vss-0.3~Vss+7          V
+                   VPROG     Prog terminal voltage            Vss-0.3~Vss+0.3        V
+                     VBAT    Bat terminal voltage               Vss-0.3~7            V
+                   VCHRG     CHRG terminal voltage            Vss-0.3~Vss+10         V
+                   PDMAX     power waste                            250             mW
+                     IBAT    Bat terminal current                   500             mA
+                    IPROG    Prog terminal current                  800             μA
+                    VESD     ESD capability in human mode            4              kV
+                  Latch-Up   Impedance current between              400             mA
+                             pin pins
+                    TOPA                                         -40~+85             ℃
+                             Working peripheral temperature
+                    TSTR     Storage temperature                -65~+125             ℃
+
+  Note 1: devices beyond the maximum range may be damaged.The device can work within the recommended
+       operating range, but its characteristics are not guaranteed.The DC and AC characteristics indicated
+       by electrical characteristics are measured under specific conditions, and their characteristics can
+       be guaranteed.This characteristic assumes that the device operates within the recommended operating
+       range.The performance is not guaranteed if the characteristics are not shown.The typical value is the
+       best performance point.
+
+
+
+
+www.umw-ic.com                                                             UTD Semiconductor Co.,Limited
+                                                    9
+                                                                                  Semiconductor Co.,
+                                                                                  Ltd
+                  R
+
+
+
+
+UMW                                                                                                               TP4054
+                                                                     Miniature linear battery management chip
+
+Electrical characteristics
+The test condition was 25 ℃
+
+                                                                                              minimum   Typical
+     Symbol                      Symbol description                         condition          value     value    Maximum   Company
+
+   VCC                input voltage                                                             4.2                6.5        V
+
+                                                           Charging mode (RPROG= 10K Ω)                  300      2000        μA
+   ICC                Input current                        standby mode                                  200       500        μA
+                                                           Turn off mode (RPROGis not
+                                                           connected,                                     25        50        μA
+
+                                                           VCC < Vbat or VCC < VUV)
+
+   VFLOAT             Output control voltage               0℃<Ta<85℃，Ibat=40mA                 4.158      4.2      4.242      V
+                                                           R PROG = 10K, current mode           93       100       107        mA
+                                                           R PROG = 2K, current mode           465       500       535        mA
+   IBAT               Bat terminal current                V BAT = 4.2V, standby mode            0        -2.5       -6        μA
+
+                                                           Turn off mode                                   6        10        μA
+                                                          V BAT= - 4V, battery reverse mode              0.7                  mA
+                                                          V CC = 0V, sleep mode                           6         10        μA
+   ITRIKL             trickle charge current               VBAT<VTRIKL，RPROG=2K                 40        50        60        mA
+   VTRIKL             Trickle charging limit voltage    RPROG = 10K, V (m244) increased         2.8       2.9       3.0        V
+   VTRHYS             Trickle charge hysteresis voltage RPROG=10K                               60        80       110        mV
+   VUV                Low power blocking threshold             increased from low               3.7       3.8     3.93        V
+                      voltage of power supply
+   VUVHYS             Low threshold hysteresis voltage                                         150       200       300        mV
+                      of power supply
+                                                           Prog feet up                        1.15      1.21     1.30        V
+   VMSD               Manual turn off threshold voltage
+                                                           Prog feet up                         0.9       1.0      1.1        V
+
+                                                          VBAT from low to high                 70       100      140         mV
+   VASD                 eshold value of the working
+                      BAT
+
+                      voltage of the machine is (V) -                                           5        30        50         mV
+                                                           IBAT from high to low
+                      44
+                                                           RPROG=10K                           0.085     0.10      0.115     mA/
+   ITERM              C / 10 terminal threshold current                                                                      mA
+                                                           RPROG=2K                            0.085     0.10      0.115
+   VPROG              Prog terminal voltage                RPROG= 10K, current mode            0.93       1.0     1.07        V
+   VCHRG              Minimum output voltage at CHRG       ICHRG=5mA                                     0.35      0.6        V
+                      terminal
+   ΔVRECG             Battery recharge hysteresis          VFLOAT-VRECHRG                                100       200        mV
+                      voltage
+   tRECHG             Filtering time of charging          VBAT from high to low                0.8       1.8        4        mS
+                      comparator
+   tTERM              Stop comparator filtering time      IBAT fell below ICHG / 10           0.63       1.4       3         mS
+   IPROG              Pull up current of prog pin                                                         2                   μA
+
+
+
+
+www.umw-ic.com                                                          10                      UTD Semiconductor Co.,Limited
+                                                                                                         Semiconductor Co.,
+                                                                                                         Ltd
+             R
+
+
+
+
+UMW                                                                                           TP4054
+                                       Miniature linear battery management chip
+
+
+Package description: SOT23-5L
+                                                                            r
+                                   D
+                                                                                c
+
+
+
+
+                                                                 L
+                  E1
+
+
+
+
+                                                        E
+                               e
+                                   e1                                       c
+                                                       A1
+                                                                  A
+                                                            A2
+
+
+
+
+                 Dimensions In Millimeters                       Dimensions In Inches
+    Symbol
+                       Min                   Max                      Min                     Max
+        A              1.050                 1.250                    0.041                   0.049
+        A1             0.000                 0.100                    0.000                   0.004
+        A2             1.050                 1.150                    0.041                   0.045
+         b             0.300                 0.500                    0.012                   0.020
+         c             0.100                 0.200                    0.004                   0.008
+        D              2.820                 3.020                    0.111                   0.119
+        E              1.500                 1.700                    0.059                   0.067
+        E1             2.650                 2.950                    0.104                   0.116
+         e                     0.950 (BSC)                                      0.037 (BSC)
+        e1             1.800                 2.000                    0.071                   0.079
+         L             0.300                 0.600                    0.012                   0.024
+         r              0º                        8º                   0º                      8º
+
+www.umw-ic.com                               11                        UTD Semiconductor Co.,Limited
+                                                                                    Semiconductor Co.,
+                                                                                    Ltd
+

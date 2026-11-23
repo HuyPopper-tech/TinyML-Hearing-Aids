@@ -1,0 +1,678 @@
+                                                                                                                                M55M1 Series
+
+                         8.4.3        1~8 MHz Internal Median Speed RC Oscillator (MIRC)
+                         The 1~8 MHz RC oscillator is calibrated in production.
+                         Symbol.                    Parameter                   Min       Typ      Max    Unit                 Test Conditions
+
+                            TA        Temperature                                -40       -       105    °C
+
+                           VDD        Operating voltage                         1.71       -        3.6    V
+
+                                                                               0.975       1      1.025
+
+                                                                                1.95       2       2.05          TA = 25 °C,
+                                      Oscillator frequnecy                                                MHz
+                                                                                 3.9       4        4.1          VDD = 3.3V
+
+                                                                                 7.8       8        8.2
+                           FMIRC
+                                                                                                                 TA = 25 °C,
+                                                                                -2.5       -       +2.5    %
+                                                                                                                 VDD = 3.3V
+                                      Frequency drift over temperature and
+                                      voltage
+                                                                                                                 TA = -40 ~ +105 °C
+                                                                                -3.5       -       +3.5    %
+                                                                                                                 VDD = 1.71 ~ 3.6V
+
+                                                                                  -       10         -           1MHz, VDD = 3.3V
+
+                                                                                  -       15         -           2MHz, VDD = 3.3V
+                          IMIRC[*1]   Operating current                                                   µA
+                                                                                  -       20         -           4MHz, VDD = 3.3V
+
+                                                                                  -       30         -           8MHz, VDD = 3.3V
+
+                                                                                                                 1MHz, TA = -40 ~ +105 °C,
+                                                                                  -       10         -
+                                                                                                                 VDD = 1.71 ~ 3.6V
+
+                                                                                                                 2MHz, TA = -40 ~ +105 °C,
+                                                                                  -        6         -
+                                                                                                                 VDD= 1.71 ~ 3.6V
+                           TS[*2]     Stable time                                                         µS
+                                                                                                                 4MHz, TA = -40 ~ +105 °C,
+M55M1 SERIES DATASHEET
+
+
+
+
+                                                                                  -        8         -
+                                                                                                                 VDD= 1.71 ~ 3.6V
+
+                                                                                                                 8MHz, TA = -40 ~ +105 °C,
+                                                                                  -       10         -
+                                                                                                                 VDD = 1.71 ~ 3.6V
+
+                         Notes:
+                                 1.    Guaranteed by characterization result, not tested in production.
+                                 2.    Guaranteed by design
+
+                                        Table 8.4-3 1~8 MHz Internal Median Speed RC Oscillator(MIRC) Characteristics
+
+
+
+
+                         Sep. 08, 2025                                          Page 264 of 315                                              Rev 1.00
+                                                                                                       M55M1 Series
+
+8.4.4         32 kHz Internal Low Speed RC Oscillator (LIRC)
+ Symbol                     Parameter                Min        Typ       Max]   Unit                 Test Conditions
+
+    TA        Temperature                            -40         -        105    °C
+
+   VDD        Operating voltage                     1.71         -        3.6     V
+
+                                                                                        TA = 25 °C,
+              Oscillator frequnecy                    -         32         -     kHz
+                                                                                        VDD = 3.3V
+
+                                                                                        TA = 25 °C,
+   FLIRC                                             -1          -         -1     %
+                                                                                        VDD = 3.3V
+              Frequency drift over temperature
+              and voltage
+                                                                                        TA = -40 ~ +105 °C
+                                                      -2         -        +2      %
+                                                                                        VDD = 1.71 ~ 3.6V
+
+  ILIRC[*1]   Operating current                       -         175       230    nA     VDD = 3.3V
+
+                                                                                        TA = -40 ~ +105 °C
+  TS [*2]     Stable time                             -          -        500    μS
+                                                                                        VDD = 1.71 ~ 3.6V
+
+Notes:
+        1.    Guaranteed by characterization, not tested in production.
+        2.    Guaranteed by design, not tested in production.
+
+                   Table 8.4-4 32 kHz Internal Low Speed RC Oscillator(LIRC) Characteristics
+
+
+
+
+                                                                                                                                   M55M1 SERIES DATASHEET
+
+
+
+
+Sep. 08, 2025                                          Page 265 of 315                                                  Rev 1.00
+                                                                                                            M55M1 Series
+
+                         8.4.5         External 4~32 MHz High Speed Crystal/Ceramic Resonator (HXT) characteristics
+                         The high-speed external (HXT) clock can be supplied with a 4 to 32 MHz crystal/ceramic resonator
+                         oscillator. All the information given in this secion are based on characterization results obtained with
+                         typical external components. In the application, the external components have to be placed as close as
+                         possible to the XT1_IN and XT1_Out pins and must not be connected to any other devices in order to
+                         minimize output distortion and startup stabilization time. Refer to the crystal resonator manufacturer for
+                         more details on the resonator characteristics (frequency, package, accuracy).
+                           Symbol                       Parameter         Min[1]   Typ    Max[1]   Unit         Test Conditions
+
+                             VDD         Operating voltage                1.71      -      3.6      V
+
+                              Rf         Internal feedback resister         -      0.2      -      MΩ
+
+                             fHXT        Oscillator frequency               4       -      32      MHz
+
+                                                                                   350                    4 MHz, Gain = L0, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   2200                   12 MHz, Gain = L1, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   2500                   16 Mhz, Gain = L2, CL = 12.5
+                            IHXT_INV     Current consumption                -               -       µA
+                                                                                                          pF
+
+                                                                                   2800                   24 MHz, Gain = L3, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   6400                   32 MHz, Gain = L4, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   350                    4 MHz, Gain = L0, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   650                    12 MHz, Gain = L1, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   950                    16 Mhz, Gain = L2, CL = 12.5
+                            IHXT_GM      Current consumption                -               -       µA
+                                                                                                          pF
+M55M1 SERIES DATASHEET
+
+
+
+
+                                                                                   1500                   24 MHz, Gain = L3, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   2500                   32 MHz, Gain = L4, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   3050                   4 MHz, Gain = L0, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   1600                   12 MHz, Gain = L1, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   1350                   16 Mhz, Gain = L2, CL = 12.5
+                            TS_INV       Stable time                        -               -       µs
+                                                                                                          pF
+
+                                                                                   770                    24 MHz, Gain = L3, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   400                    32 MHz, Gain = L4, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+                                                                                   3075                   4 MHz, Gain = L0, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+                            TS_GM        Stable time                                                µs
+                                                                                   3420                   12 MHz, Gain = L1, CL = 12.5
+                                                                            -               -
+                                                                                                          pF
+
+
+
+                         Sep. 08, 2025                                Page 266 of 315                                      Rev 1.00
+                                                                                             M55M1 Series
+
+  Symbol                     Parameter                     Min[1]   Typ    Max[1]   Unit         Test Conditions
+
+                                                                    2450                   16 Mhz, Gain = L2, CL = 12.5
+                                                               -             -
+                                                                                           pF
+
+                                                                    1720                   24 MHz, Gain = L3, CL = 12.5
+                                                               -             -
+                                                                                           pF
+
+                                                                    750                    32 MHz, Gain = L4, CL = 12.5
+                                                               -             -
+                                                                                           pF
+
+   DuHXT      Duty cycle                                       40    -      60       %
+
+    Vpp       Peak-to-peak amplitude                           -     1       -       V
+
+Notes:
+1. Guaranteed by characterization, not tested in production.
+
+                    Table 8.4-5 External 4~32 MHz High Speed Crystal (HXT) Oscillator
+
+
+
+
+                                                                                                                          M55M1 SERIES DATASHEET
+
+
+
+
+Sep. 08, 2025                                       Page 267 of 315                                         Rev 1.00
+                                                                                                                                  M55M1 Series
+
+                          Symbol                   Parameter                     Min [1]       Typ        Max [1]    Unit            Test Conditions
+
+                                                                                                                               4 MHz, Gain = L0, CL = 12.5
+                                                                                    -           -          150
+                                                                                                                               pF
+
+                                                                                                                               12 MHz, Gain = L1, CL =
+                                                                                    -           -          120
+                                                                                                                               12.5 pF
+
+                                                                                                                               16 Mhz, Gain = L2, CL =
+                              Rs    Equivalent series resisotr(ESR)                 -           -          100         Ω
+                                                                                                                               12.5 pF
+
+                                                                                                                               24 MHz, Gain = L3, CL =
+                                                                                    -           -           80
+                                                                                                                               12.5 pF
+
+                                                                                                                               32 MHz, Gain = L4, CL =
+                                                                                    -           -           50
+                                                                                                                               12.5 pF
+
+                         Notes:
+                         1.   Guaranteed by characterization, not tested in production.
+                         2.   Safety factor (Sf) must be higher than 5 for HXT to determine the oscillator safe operation during the application life. If
+                              Safety factor isn’t enough, the HXT gain need be changed to higher driving level.
+                                                                                     −𝑅        𝑅𝐴𝐷𝐷 + 𝑅𝑆
+                                                                          𝑆𝑓 =               =
+                                                                                 𝐶𝑟𝑦𝑠𝑡𝑎𝑙 𝐸𝑆𝑅       𝑅𝑆
+                         RADD: The value of smallest series resistance preventing the oscillator from starting up successfully. This resistance is only
+                         used to measure Safety factor (Sf) of crystal in engineer stage, not for mass produciton.
+
+
+
+                                                                           XT1_OUT                    XT1_IN
+
+
+
+
+                                                                                        RADD
+
+                                                                                  C2                 C1
+M55M1 SERIES DATASHEET
+
+
+
+
+                                               Table 8.4-6 External 4~32 MHz High Speed Crystal Characteristics
+
+                                    Typical Crystal Application Circuits
+                         For C1 and C2, it is recommended to use high-quality external ceramic capacitors in 10 pF ~ 20 pF
+                         range, designed for high-frequency applications, and selected to match the requirements of the crystal
+                         or resonator. The crystal manufacturer typically specifies a load capacitance (CL) which is the series
+                         combination of C1, C2 and Cstray. The Cstray, that is PCB and MCU pin capacitance, must be included
+                         (2 pF ~ 8 pF can be used as a rough estimate of the combined pin and board capacitance) when sizing
+                         C1 and C2.
+                         The following equation gives the expression of CL:
+                                                                                        𝐶1 × 𝐶2
+                                                                            𝐶𝐿 =                + 𝐶𝑠𝑡𝑟𝑎𝑦
+                                                                                        𝐶1 + 𝐶2
+                         Since C1 = C2, then the capacitors are selected by:
+                                                                        C1 = C2 = (𝐶𝐿 − 𝐶𝑠𝑡𝑟𝑎𝑦 ) × 2
+                         For example, CL = 12.5 pF and Cstray = 2.5 pF, hence C1 = C2 = 20 pF
+
+
+                                              CRYSTAL                                          C1                      C2                        R1
+
+
+                         Sep. 08, 2025                                           Page 268 of 315                                                  Rev 1.00
+                                                                                     M55M1 Series
+
+                4 MHz ~ 32 MHz                    10 ~ 20 pF            10 ~ 20 pF        without
+
+
+
+
+                                            XT1_OUT            XT1_IN
+
+
+
+
+                                           C2
+                                                       R1          C1
+
+                                                      Cstray
+                                    •
+                             Figure 8.4-1 Typical Crystal Application Circuit
+
+
+
+
+                                                                                                       M55M1 SERIES DATASHEET
+
+
+
+
+Sep. 08, 2025                              Page 269 of 315                                  Rev 1.00
+                                                                                                                                         M55M1 Series
+
+                         8.4.6         External 4~32 MHz High Speed Clock Input Signal Characteristics
+                         For clock input mode the HXT oscillator is switched off and XT1_IN is a standard input pin to receive
+                         external clock. The external clock signal has to respect the below Table. The characteristics result from
+                         tests performed using a wavefrom generator.
+                            Symbol                          Parameter                  Min [1]       Typ         Max [1]       Unit         Test Conditions
+
+                                 TA            Temperature                              -40              -            105       ℃
+
+                                               External user clock source
+                             fHXT_ext                                                    1               -            32       MHz
+                                               frequency
+
+                              tCHCX            Clock high time                           8               -             -        nS
+
+                              tCLCX            Clock low time                            8               -             -        nS
+
+                                                                                                                                      Low (10%) to high level (90%)
+                              tCLCH            Clock rise time                            -              -            10        nS
+                                                                                                                                      rise time
+
+                                                                                                                                      High (90%) to low level (10%)
+                              tCHCL            Clock fall time                            -              -            10        nS
+                                                                                                                                      fall time
+
+                            DuE_HXT            Duty cycle                                40              -            60        %
+
+                                                                                                                                      The XT1_IN is set as schmitt
+                                 VIH           Input high voltage                     0.7*VDD            -            VDD       V
+                                                                                                                                      trigger input mode.
+
+                                                                                                                                      The XT1_IN is set as schmitt
+                                 VIL           Input low voltage                        VSS              -       0.3*VDD        V
+                                                                                                                                      trigger input mode.
+
+
+
+                                                                                External
+                                                                                clock source
+                                                                                                             XT1_IN
+M55M1 SERIES DATASHEET
+
+
+
+
+                                                                                                                  tCLCL
+
+                                                                                                  tCLCH
+                                                                                                                                                  90%
+                                         VIH
+                                                                                                 tCLCX
+                                         VIL                                                                                                      10%
+
+                                                                        tCHCL                                               tCHCX
+
+                         Notes:
+                                 1.     Guaranteed by characterization, not tested in production.
+
+                                                       Table 8.4-7 External 4~32 MHz High Speed Clock Input Signal
+
+
+
+
+                         Sep. 08, 2025                                            Page 270 of 315                                                       Rev 1.00
+                                                                                            M55M1 Series
+
+8.4.7      External 32.768 kHz Low Speed Crystal/Ceramic Resonator (LXT) characteristics
+The low-speed external (LXT) clock can be supplied with a 32.768 kHz crystal/ceramic resonator
+oscillator. All the information given in this secion are based on characterization results obtained with
+typical external components. In the application, the external components have to be placed as close as
+possible to the X32_OUT and X32_IN pins and must not be connected to any other devices in order to
+minimize output distortion and startup stabilization time. Refer to the crystal resonator manufacturer for
+more details on the resonator characteristics (frequency, package, accuracy).
+ Symbol                        Parameter          Min [1]    Typ     Max [1]   Unit          Test Conditions
+
+   TA      Temperature                             -40         -      105      ℃
+
+  VDD or
+           Operation voltage                       1.71        -      3.6       V
+   VBAT
+
+    Rf     Internal feedback resistor                -        12        -      MΩ
+
+   FLXT    Oscillator frequency                             32.768             kHz
+
+                                                     -       210        -             ESR=35 kΩ, CL = 6 pF, Gain = L0
+
+                                                     -       220        -             ESR=35 kΩ, CL = 6 pF, Gain = L1
+
+                                                     -       240        -             ESR=35 kΩ, CL = 6 pF, Gain = L2
+
+                                                     -       260        -             ESR=35 kΩ, CL = 6 pF, Gain = L3
+
+                                                     -       370        -             ESR=35 kΩ, CL = 6 pF, Gain = L4
+
+                                                                                      ESR=35 kΩ, CL = 12.5 pF, Gain =
+                                                     -       390        -
+                                                                                      L5
+
+                                                                                      ESR=35 kΩ, CL = 12.5 pF, Gain =
+                                                     -       410        -
+                                                                                      L6
+
+                                                                                      ESR=35 kΩ, CL = 12.5 pF, Gain =
+                                                     -       490        -
+                                                                                      L7
+
+                                                                                      ESR=35 kΩ, CL = 12.5 pF, Gain =
+
+
+
+
+                                                                                                                        M55M1 SERIES DATASHEET
+                                                     -       510        -
+                                                                                      L8
+   ILXT    Current consumption                                                 nA
+                                                                                      ESR=35 kΩ, CL = 12.5 pF, Gain =
+                                                     -       530        -
+                                                                                      L9
+
+                                                                                      ESR=35 kΩ, CL = 12.5 pF, Gain =
+                                                     -       660        -
+                                                                                      L10
+
+                                                                                      ESR=35 kΩ, CL = 12.5 pF, Gain =
+                                                     -       680        -
+                                                                                      L11
+
+                                                                                      ESR=70 kΩ, CL = 12.5 pF, Gain =
+                                                     -       700        -
+                                                                                      L12
+
+                                                                                      ESR=70 kΩ, CL = 12.5 pF, Gain =
+                                                     -       900        -
+                                                                                      L13
+
+                                                                                      ESR=70 kΩ, CL = 12.5 pF, Gain =
+                                                     -       920        -
+                                                                                      L14
+
+                                                                                      ESR=70 kΩ, CL = 12.5 pF, Gain =
+                                                     -       950        -
+                                                                                      L15
+
+  TsLXT    Stable time                               -        1        2        S
+
+  DuLXT    Duty cycle                               30         -       70       %
+
+   Vpp     Peak-to-peak amplitude                  0.3         -        -       V
+
+
+Sep. 08, 2025                              Page 271 of 315                                                Rev 1.00
+                                                                                                                                       M55M1 Series
+
+                          Symbol                       Parameter                           Min [1]        Typ   Max [1]   Unit          Test Conditions
+
+                         Notes:
+
+                             1. Guaranteed by characterization, not tested in production.
+                             2. Safety factor (Sf) must be higher than 5 for LXT to determine the oscillator safe operation during the application life. If
+                                   Safety factor isn’t enough, the LXT gain need be changed to higher driving level.
+                                                                                     −𝑅        𝑅𝐴𝐷𝐷 + 𝑅𝑆
+                                                                          𝑆𝑓 =               =
+                                                                                 𝐶𝑟𝑦𝑠𝑡𝑎𝑙 𝐸𝑆𝑅       𝑅𝑆
+                         RADD: The value of smallest series resistance preventing the oscillator from starting up successfully. This resistance is only
+                         used to measure Safety factor (Sf) of crystal in engineer stage, not for mass produciton.
+
+
+
+                                                                           X32_OUT                         X32_IN
+
+
+
+
+                                                                                     RADD
+
+                                                                                  C2                      C1
+
+
+
+                                               Table 8.4-8 External 32.768 kHz Low Speed Crystal (LXT) Oscillator
+                           Symbol                     Parameter                     Min              Typ        Max       Unit           Test Conditions
+
+                              Rs        Equivalnet Series Resisotr(ESR)                -             35         70        kΩ      Crystal @32.768 kHz
+
+                                               Table 8.4-9 External 32.768 kHz Low Speed Crystal Characteristics
+
+                                     Typical Crystal Application Circuits
+                         For C1 and C2, it is recommended to use high-quality external ceramic capacitors in 5 pF ~ 20 pF range,
+                         designed for RTC applications, and selected to match the requirements of the crystal. The crystal
+M55M1 SERIES DATASHEET
+
+
+
+
+                         manufacturer typically specifies a load capacitance (CL) which is the series combination of C1, C2 and
+                         Cstray. The Cstray, that is PCB and MCU pin capacitance, must be included (2 pF ~ 8 pF can be used
+                         as a rough estimate of the combined pin and board capacitance) when sizing C1 and C2.
+                         The following equation gives the expression of CL:
+                                                                                    𝐶1 × 𝐶2
+                                                                           𝐶𝐿 =             + 𝐶𝑠𝑡𝑟𝑎𝑦
+                                                                                    𝐶1 + 𝐶2
+                         Since C1 = C2, then the capacitors are selected by:
+                                                                        C1 = C2 = (𝐶𝐿 − 𝐶𝑠𝑡𝑟𝑎𝑦 ) × 2
+                         For example, CL = 12.5 pF and Cstray = 2.5 pF, hence C1 = C2 = 20 pF
+
+
+                                               CRYSTAL                                         C1                            C2                     R1
+
+                         32.768 kHz, ESR < 70 KΩ                                           7 ~ 20 pF                      7 ~ 20 pF               without
+
+
+
+
+                         Sep. 08, 2025                                           Page 272 of 315                                                        Rev 1.00
+                                                                              M55M1 Series
+
+
+
+                                    X32_OUT            X32_IN
+
+
+
+
+                                    C2
+                                               R1           C1
+
+                                              Cstray
+
+                Figure 8.4-2 Typical 32.768 kHz Crystal Application Circuit
+
+
+
+
+                                                                                               M55M1 SERIES DATASHEET
+
+
+
+
+Sep. 08, 2025                       Page 273 of 315                                 Rev 1.00
+                                                                                                                              M55M1 Series
+
+                         8.4.8         External 32.768 kHz Low Speed Clock Input Signal Characteristics
+                         For clock input mode the LXT oscillator is switched off and X32_IN is a standard input pin to receive
+                         external clock. The external clock signal has to respect the below Table. The characteristics result from
+                         tests performed using a wavefrom generator.
+                           Symbol                       Parameter                  Min [1]    Typ      Max [1]   Unit           Test Conditions
+
+                              TA          Temperature                               -40        -        105      ℃
+
+                            fLXT_ext      External clock source frequency               -    32.768          -   kHz
+
+                             tCHCX        Clock high time                           450        -             -   nS
+
+                             tCLCX        Clock low time                            450        -             -   nS
+
+                                          Clock rise time                                                               Low (10%) to high level (90%)
+                             tCLCH                                                      -      -         50      nS
+                                                                                                                        rise time
+
+                                          Clock fall time                                                               High (90%) to low level (10%) fall
+                             tCHCL                                                      -      -         50      nS
+                                                                                                                        time
+
+                            DuE_LXT       Duty cycle                                 30        -         70       %
+
+                                                                                                                        VBAT = VDD
+                              VIH         LXT input pin input high voltage        0.7*VDD      -         VDD      V     The X32_IN is set as schmitt
+                                                                                                                        trigger input mode.
+
+                                                                                                                        VBAT = VDD
+                              VIL         LXT input pin input low voltage           VSS        -       0.3*VDD    V     The X32_IN is set as schmitt
+                                                                                                                        trigger input mode.
+
+
+
+                                                                             External
+                                                                             clock source
+                                                                                                    X32_IN
+M55M1 SERIES DATASHEET
+
+
+
+
+                                                                                               tCLCL
+
+                                                                                  tCLCH
+                            VIH                                                                                              90%
+                                                                                 tCLCX
+                                                                                                                             10%
+                            VIL
+                                                            tCHCL                                      tCHCX
+
+                         Notes:
+                                 1.    Guaranteed by design, not tested in production
+
+                                                   Table 8.4-10 External 32.768 kHz Low Speed Clock Input Signal
+
+
+
+
+                         Sep. 08, 2025                                         Page 274 of 315                                                Rev 1.00
+                                                                                                   M55M1 Series
+
+8.4.9         PLL Characteristics
+   Symbol                        Parameter                 Min[1]         Typ   Max[1]   Unit         Test Conditions
+
+         TA         Temperature                              -40           -     105     ℃
+
+     fPLL_in        PLL input clock                             1          -     24      MHz
+
+    fPLL_OUT        PLL multiplier output clock              25            -     500     MHz
+
+    fPLL_REF        PLL reference clock                         1          -      8      MHz
+
+   fPLL_VCO         PLL voltage controlled oscillator       100            -     500     MHz
+
+         TL         PLL locking time                            -          -    <200     µS
+
+    Jitter[2]       Cycle-to-cycle Jitter                       -         250     -      pS
+
+
+
+        IDD         Power consumption                           -         2.0    2.6     mA     fPLL_VCO = 500 MHz
+
+
+Notes:
+        1.     Guaranteed by characterization, not tested in production
+        2.     Guaranteed by design, not tested in production
+
+
+                                              Table 8.4-11 PLL Characteristics
+
+
+
+
+                                                                                                                                M55M1 SERIES DATASHEET
+
+
+
+
+Sep. 08, 2025                                           Page 275 of 315                                              Rev 1.00
+

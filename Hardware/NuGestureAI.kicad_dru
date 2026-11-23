@@ -1,0 +1,16 @@
+(version 1)
+
+(rule "SW trace clearance"
+  (condition "(A.Type == 'Track' && A.net_class == 'SW') || (B.Type == 'Track' && B.net_class == 'SW')")
+  (constraint clearance (min 0.3mm))
+)
+
+(rule "SW trace to feedback"
+  (condition "(A.Type == 'Track' && A.net_class == 'SW' && B.net_class == 'FB') || (B.Type == 'Track' && B.net_class == 'SW' && A.net_class == 'FB')")
+  (constraint clearance (min 0.4mm))
+)
+
+(rule "Battery trunk trace clearance"
+  (condition "(A.Type == 'Track' && A.net_class == 'Power_High') || (B.Type == 'Track' && B.net_class == 'Power_High')")
+  (constraint clearance (min 0.3mm))
+)

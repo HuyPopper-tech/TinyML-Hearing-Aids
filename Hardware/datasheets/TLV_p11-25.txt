@@ -1,0 +1,2114 @@
+TLV320DAC3100
+www.ti.com
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+4.10 DSP Timing in Slave Mode
+All specifications at 25°C, DVDD = 1.8 V. Note: All timing specifications are measured at characterization but not tested at
+final test. See Figure 4-4.
+IOVDD = 1.1 V
+
+PARAMETER
+
+MIN
+
+IOVDD = 3.3 V
+MAX
+
+MIN
+
+MAX
+
+UNIT
+
+tH(BCLK)
+
+BCLK high period
+
+35
+
+35
+
+ns
+
+tL(BCLK)
+
+BCLK low period
+
+35
+
+35
+
+ns
+
+ts(WS)
+
+WCLK setup
+
+8
+
+8
+
+ns
+
+th(WS)
+
+WCLK hold
+
+8
+
+8
+
+ns
+
+td(DO-BCLK)
+
+BCLK to delay
+
+ts(DI)
+
+DIN setup
+
+8
+
+8
+
+ns
+
+th(DI)
+
+DIN hold
+
+8
+
+8
+
+ns
+
+tr
+
+Rise time
+
+4
+
+4
+
+ns
+
+tf
+
+Fall time
+
+4
+
+4
+
+ns
+
+45
+
+20
+
+ns
+
+4.11 I2C Interface Timing
+All specifications at 25°C, DVDD = 1.8 V. Note: All timing specifications are measured at characterization.See Figure 4-5.
+Standard Mode
+
+PARAMETER
+
+MIN
+
+TYP
+
+Fast Mode
+MAX
+
+MIN
+
+100
+
+0
+
+TYP
+
+MAX
+
+fSCL
+
+SCL clock frequency
+
+0
+
+tHD;STA
+
+Hold time (repeated) START condition. After this
+period, the first clock pulse is generated.
+
+4
+
+0.8
+
+μs
+
+tLOW
+
+LOW period of the SCL clock
+
+4.7
+
+1.3
+
+μs
+
+tHIGH
+
+HIGH period of the SCL clock
+
+4
+
+0.6
+
+μs
+
+tSU;STA
+
+Setup time for a repeated START condition
+
+tHD;DAT
+
+Data hold time: for I2C bus devices
+
+tSU;DAT
+
+Data set-up time
+
+tr
+
+SDA and SCL rise time
+
+1000
+
+20 + 0.1Cb
+
+300
+
+ns
+
+tf
+
+SDA and SCL fall time
+
+300
+
+20 + 0.1Cb
+
+300
+
+ns
+
+tSU;STO
+
+Set-up time for STOP condition
+
+tBUF
+
+Bus free time between a STOP and START
+condition
+
+Cb
+
+Capacitive load for each bus line
+
+4.7
+
+400
+
+UNIT
+
+0.8
+
+0
+
+3.45
+
+250
+
+0
+
+kHz
+
+μs
+0.9
+
+100
+
+μs
+ns
+
+4
+
+0.8
+
+μs
+
+4.7
+
+1.3
+
+μs
+
+400
+
+400
+
+Specifications
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+pF
+
+11
+
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+www.ti.com
+
+WCLK
+
+tr
+
+td(WS)
+
+BCLK
+
+td(DO-WS)
+
+tf
+
+td(DO-BCLK)
+
+DOUT
+
+tS(DI)
+
+th(DI)
+
+DIN
+T0145-08
+
+Figure 4-1. I2S/LJF/RJF Timing in Master Mode
+
+WCLK
+tr
+
+th(WS)
+tS(WS)
+
+tH(BCLK)
+BCLK
+
+td(DO-WS)
+
+tL(BCLK)
+
+tf
+
+td(DO-BCLK)
+DOUT
+tS(DI)
+
+th(DI)
+
+DIN
+T0145-09
+
+2
+
+Figure 4-2. I S/LJF/RJF Timing in Slave Mode
+
+12
+
+Specifications
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+TLV320DAC3100
+www.ti.com
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+WCLK
+
+td(WS)
+
+td(WS)
+tf
+
+BCLK
+
+tr
+
+td(DO-BCLK)
+
+DOUT
+
+tS(DI)
+
+th(DI)
+
+DIN
+T0146-07
+
+Figure 4-3. DSP Timing in Master Mode
+WCLK
+
+tS(WS)
+
+tS(WS)
+th(WS)
+
+th(WS)
+tf
+
+tL(BCLK)
+
+BCLK
+
+tr
+
+td(DO-BCLK)
+
+tH(BCLK)
+
+DOUT
+
+tS(DI)
+
+th(DI)
+
+DIN
+T0146-08
+
+Figure 4-4. DSP Timing in Slave Mode
+
+SDA
+
+tBUF
+
+tLOW
+tr
+
+tHIGH
+tf
+
+tHD;STA
+
+SCL
+
+tHD;STA
+
+tSU;DAT
+tHD;DAT
+
+STO
+
+STA
+
+tSU;STO
+tSU;STA
+STA
+
+STO
+T0295-02
+
+2
+
+Figure 4-5. I C Interface Timing Diagram
+Specifications
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+13
+
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+www.ti.com
+
+4.12 Typical Characteristics
+4.12.1 DAC Performance
+0
+
+0
+AVDD = HPVDD = 3.3 V
+IOVDD = SPKVDD = 3.3 V
+DVDD = 1.8 V
+
+−20
+
+−40
+Amplitude − dBFS
+
+−40
+Amplitude − dBFS
+
+AVDD = HPVDD = 3.3 V
+IOVDD = SPKVDD = 3.3 V
+DVDD = 1.8 V
+
+−20
+
+−60
+−80
+−100
+
+−60
+−80
+−100
+
+−120
+
+−120
+
+−140
+
+−140
+−160
+
+−160
+0
+
+5
+
+10
+
+15
+
+0
+
+20
+
+5
+
+10
+
+15
+
+20
+
+f − Frequency − kHz
+
+f − Frequency − kHz
+
+G002
+
+G001
+
+Figure 4-6. Amplitude vs Frequency
+FFT - DAC to Line Output
+TEXT ADDED FOR SPACING
+
+Figure 4-7. Amplitude vs Frequency
+FFT - DAC to Headphone Output
+TEXT ADDED FOR SPACING
+
+THD+N − Total Harmonic Distortion + Noise − dB
+
+0
+−10
+
+HPVDD = 2.7 V
+CM = 1.35 V
+
+−20
+−30
+−40
+
+HPVDD = 3 V
+CM = 1.5 V
+
+−50
+
+HPVDD = 3.3 V
+CM = 1.65 V
+
+−60
+
+HPVDD = 3.6 V
+CM = 1.8 V
+
+−70
+
+IOVDD = 3.3 V
+DVDD = 1.8 V
+Gain = 9 dB
+RL = 16 Ω
+
+−80
+−90
+−100
+0.00
+
+0.02
+
+0.04
+
+0.06
+
+0.08
+
+0.10
+
+0.12
+
+PO − Output Power − W
+
+0.14
+G025
+
+Figure 4-8. Total Harmonic Distortion + Noise vs Output Power
+Headphone Output Power
+
+14
+
+Specifications
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+TLV320DAC3100
+www.ti.com
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+4.12.2 Class-D Speaker Driver Performance
+
+−10
+−20
+
+0
+
+AVDD = HPVDD = 3.3 V
+IOVDD = 3.3 V
+SPKVDD = 5.5 V
+DVDD = 1.8 V
+RL = 4 Ω
+Driver Gain
+= 24 dB
+
+−30
+
+Driver Gain
+= 18 dB
+
+−40
+
+Driver Gain
+= 12 dB
+
+−50
+
+Driver Gain
+= 6 dB
+
+−60
+−70
+0.0
+
+THD+N − Total Harmonic Distortion + Noise − dB
+
+THD+N − Total Harmonic Distortion + Noise − dB
+
+0
+
+0.5
+
+1.0
+
+1.5
+
+2.0
+
+2.5
+
+3.0
+
+3.5
+
+PO − Output Power − W
+
+−60
+
+0.5
+
+1.0
+
+1.5
+
+2.0
+
+2.5
+
+3.0
+
+3.5
+
+4.0
+G011
+
+Figure 4-10. Total Harmonic Distortion + Noise vs Output Power
+Class-D Speaker-Driver Output Power (RL = 4 Ω)
+
+THD+N − Total Harmonic Distortion + Noise − dB
+
+THD+N − Total Harmonic Distortion + Noise − dB
+
+AVDD = 3.3 V
+HPVDD = 3.3 V
+IOVDD = 3.3 V
+DVDD = 1.8 V
+Driver Gain = 18 dB
+RL = 4 Ω
+
+−50
+
+0
+
+Driver Gain
+= 18 dB
+Driver Gain
+= 24 dB
+
+Driver Gain
+= 12 dB
+
+−50
+
+Driver Gain
+= 6 dB
+
+−60
+−70
+0.0
+
+SPKVDD = 4.3 V
+SPKVDD = 5.5 V
+
+−40
+
+G010
+
+AVDD = HPVDD = 3.3 V
+IOVDD = 3.3 V
+SPKVDD = 5.5 V
+DVDD = 1.8 V
+RL = 8 Ω
+
+−30
+−40
+
+SPKVDD = 3.6 V
+−30
+
+PO − Output Power − W
+
+0
+
+−20
+
+−20
+
+−70
+0.0
+
+4.0
+
+Figure 4-9. Total Harmonic Distortion + Noise vs Output Power
+Max Class-D Speaker-Driver Output Power (RL = 4 Ω)
+
+−10
+
+SPKVDD = 3.3 V
+−10
+
+0.5
+
+1.0
+
+1.5
+
+2.0
+
+PO − Output Power − W
+
+2.5
+
+SPKVDD = 3.3 V
+−10
+−20
+SPKVDD = 3.6 V
+−30
+−40
+
+AVDD = 3.3 V
+HPVDD = 3.3 V
+IOVDD = 3.3 V
+DVDD = 1.8 V
+Driver Gain = 18 dB
+RL = 8 Ω
+
+−50
+−60
+−70
+0.0
+
+0.5
+
+1.0
+
+1.5
+
+2.0
+
+PO − Output Power − W
+
+G012
+
+Figure 4-11. Total Harmonic Distortion + Noise vs Output Power
+Max Class-D Speaker-Driver Output Power (RL = 8 Ω)
+
+SPKVDD = 4.3 V
+SPKVDD = 5.5 V
+
+2.5
+
+3.0
+G013
+
+Figure 4-12. Total Harmonic Distortion + Noise vs Output Power
+Class-D Speaker-Driver Output Power (RL = 8 Ω)
+
+Specifications
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+15
+
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+www.ti.com
+
+4.12.3 Analog Bypass Performance
+H
+0
+
+0
+AVDD = HPVDD = 3.3 V
+IOVDD = SPKVDD = 3.3 V
+DVDD = 1.8 V
+
+−20
+
+−40
+Amplitude − dBFS
+
+−40
+Amplitude − dBFS
+
+AVDD = HPVDD = 3.3 V
+IOVDD = SPKVDD = 3.3 V
+DVDD = 1.8 V
+
+−20
+
+−60
+−80
+−100
+
+−60
+−80
+−100
+
+−120
+
+−120
+
+−140
+
+−140
+
+−160
+
+−160
+0
+
+5
+
+10
+
+15
+
+20
+
+0
+
+5
+
+f − Frequency − kHz
+
+10
+
+15
+
+20
+
+f − Frequency − kHz
+G008
+
+G009
+
+Figure 4-13. Amplitude vs Frequency
+FFT - Line-In Bypass to Line Output
+
+4.12.4 MICBIAS Performance
+H
+
+Figure 4-14. Amplitude vs Frequency
+FFT - Line-In Bypass to Headphone Output
+
+3.5
+3.0
+
+Micbias = AVDD (3.3 V)
+
+V − Voltage − V
+
+2.5
+Micbias = 2.5 V
+2.0
+Micbias = 2 V
+1.5
+1.0
+0.5
+0.0
+0.0
+
+0.5
+
+1.0
+
+1.5
+
+2.0
+
+2.5
+
+3.0
+
+3.5
+
+4.0
+
+I − Current − mA
+G016
+
+Figure 4-15. Voltage vs Current
+MICBIAS
+
+16
+
+Specifications
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+TLV320DAC3100
+www.ti.com
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+5 Parameter Measurement Information
+All parameters are measured according to the conditions described in Section 4.
+
+Parameter Measurement Information
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+17
+
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+www.ti.com
+
+6 Detailed Description
+6.1
+
+Overview
+The TLV320DAC3100 device is a highly integrated stereo-audio DAC for portable computing,
+communication, and entertainment applications. A register-based architecture eases integration with
+microprocessor-based systems through standard serial-interface buses. This device supports the two-wire
+I2C bus interface which provides full register access. All peripheral functions are controlled through these
+registers and the onboard state machines.
+The TLV320DAC3100 device consists of the following blocks:
+• Stereo Audio DAC
+• Dynamic range compressor (DRC)
+• Digital sine-wave generator for clicks and beeps
+• Stereo headphone and lineout amplifier
+• Pin-controlled or register-controlled volume level
+• Power-down de-pop and power-up soft start
+• Analog inputs
+• I2C control interface
+• Power-down control block
+Following a toggle of the RESET pin or a software reset, the device operates in the default mode. The I2C
+interface is used to write to the control registers to configure the device.
+The I2C address assigned to the TLV320DAC3100 device is 001 1000. This device always operates in an
+I2C slave mode. All registers are 8-bit, and all writable registers have read-back capability. The device
+auto-increments to support sequential addressing and can be used with the I2C fast mode. When the
+device is reset, all appropriate registers are updated by the host processor to configure the device as
+needed by the user.
+
+18
+
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+TLV320DAC3100
+www.ti.com
+
+6.2
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+Functional Block Diagram
+AVSS
+
+AVDD
+
+HPVSS
+
+HPVDD
+
+SPKVSS
+
+SPKVSS
+
+SPKVDD
+
+SPKVDD
+
+P0/R116
+7-Bit
+Vol
+ADC
+
+VOL/MICDET
+
+Audio Output Stage
+Power Management
+
+Left and Right
+Volume-Control Register
+P0/R117
+
+P1/R33–R34
+GPIO1
+
+GPIO
+
+SDA
+SCL
+
+I C
+
+De-Pop
+and
+Soft Start
+
+2
+
+RC CLK
+
+AIN1
+AIN2
+
+MCLK
+
+Note: Normally,
+MCLK is PLL input;
+however, BCLK or
+GPIO1 can also be
+P0/R63/D5–D4
+PLL input.
+L Data
+R Data
+PLL
+(L+R)/2 Data
+
+Left DAC
+
+Analog
+Attenuation
+0 dB to –78 dB
+and Mute
+(0.5-dB Steps)
+
+Mono Class-D
+Speaker Driver
+
+P1/R38
+
+P1/R42
+
+AIN1
+
+6 dB to 24 dB
+(6-dB Steps)
+
+S
+
+DAC
+P0/R64
+
+Analog
+Class A/B
+Attenuation Headphone/Lineout
+Driver
+0 dB to –78 dB
+and Mute
+0 dB to 9 dB
+(0.5-dB Steps)
+(1-dB Steps)
+
+WCLK
+DIN
+BCLK
+
+RESET
+
+SPKP
+SPKP
+SPKM
+SPKM
+
+P1/R36
+
+Serial
+Interface
+and
+Clocks
+
+Process- Digital Vol
+ing
+24 dB to
+Blocks
+Mute
+
+HPL
+MIXER
+P1/R35
+
+P0/R63/D3–D2
+
+DAC
+P0/R64–R66
+
+MICBIAS
+
+P1/R46
+
+Analog
+Attenuation
+0 dB to –78 dB
+and Mute
+(0.5-dB Steps)
+
+Class-A/B
+Headphone/Lineout
+Driver
+0 dB to 9 dB
+(1-dB Steps)
+
+P1/R37
+
+P1/R41
+
+Right DAC
+
+L Data
+R Data
+(L+R)/2 Data
+
+P1/R40
+
+AIN2
+
+S
+
+HPR
+
+P0/R64
+
+2 V/2.5 V/AVDD
+
+IOVSS
+
+IOVDD
+
+DVSS
+
+DVDD
+
+Copyright © 2017, Texas Instruments Incorporated
+
+6.3
+
+Feature Description
+
+6.3.1
+
+Power-Supply Sequence
+The TLV320DAC3100 requires multiple power supply rails for operation. All the power rails must be
+powered up for the device to operate at the fullest potention. The following is the recommended power-up
+sequencing for proper operation:
+1. Power up SPKVDD and SPRVDD
+2. Power up IOVDD
+3. Power up DVDD shortly after IOVDD
+4. Power up AVDD and HPVDD
+
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+19
+
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+www.ti.com
+
+Although not necessary, if the system requires, during shutdown, remove the power supplies in the
+reverse order of the above sequence.
+
+6.3.2
+
+Reset
+The TLV320DAC3100 internal logic must be initialized to a known condition for proper device function. To
+initialize the device to its default operating condition, the hardware reset pin (RESET) must be pulled low
+for at least 10 ns. For this initialization to work, both the IOVDD and DVDD supplies must be powered up.
+TI recommends that while the DVDD supply powers up, the RESET pin is pulled low.
+The device can also be reset via software reset. Writing a 1 into page 0 / register 1, bit D0 resets the
+device.
+
+6.3.3
+
+Device Start-Up Lockout Times
+After the TLV320DAC3100 is initialized through hardware reset at power up or software reset, the internal
+memories are initialized to default values. This initialization takes place within 1 ms after pulling the
+RESET signal high. During this initialization phase, no register-read or register-write operation should be
+performed on DAC coefficient buffers. Also, no block within the codec should be powered up during the
+initialization phase.
+
+6.3.4
+
+PLL Start-Up
+Whenever the PLL is powered up, a start-up delay of approximately of 10 ms occurs after the power-up
+command of the PLL and before the clocks are available to the codec. This delay is to ensure stable
+operation of the PLL and clock-divider logic.
+
+6.3.5
+
+Power-Stage Reset
+The power-stage-only reset is used to reset the device after an overcurrent latching shutdown has
+occurred. Using this reset re-enables the output stage without resetting all of the registers in the device.
+Each of the four power stages has its own dedicated reset bit. The headphone power-stage reset is
+performed by setting page 1/ register 31, bit D7 for HPL and by setting page 1 / register 31, bit D6 for
+HPR. The speaker power-stage reset is performed by setting page 1 / register 32, bit D7 for SPKP and
+SPKM.
+
+6.3.6
+
+Software Power Down
+By default, all circuit blocks are powered down following a reset condition. Hardware power up of each
+circuit block can be controlled by writing to the appropriate control register. This approach allows the
+lowest power-supply current for the functionality required. However, when a block is powered down, all of
+the register settings are maintained as long as power is still being applied to the device.
+
+6.3.7
+
+Audio Analog I/O
+The TLV320DAC3100 has a stereo audio DAC. The device supports a wide range of analog interfaces to
+support different headsets and analog outputs. The TLV320DAC3100 has features to interface output
+drivers (8-Ω, 16-Ω, 32-Ω). A special circuit has also been included in the TLV320DAC3100 to insert a
+short key-click sound into the stereo audio output. The key-click sound is used to provide feedback to the
+user when a particular button is pressed or item is selected. The specific sound of the keyclick can be
+adjusted by varying several register bits that control its frequency, duration, and amplitude (see
+Section 6.3.10.7).
+
+20
+
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+TLV320DAC3100
+www.ti.com
+
+6.3.8
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+Digital Processing Low-Power Modes
+The TLV320DAC3100 device can be tuned to minimize power dissipation, to maximize performance, or to
+an operating point between the two extremes to best fit the application. The choice of processing blocks,
+PRB_P1 to PRB_P25 for stereo playback, also influences the power consumption. In fact, the numerous
+processing blocks have been implemented to offer a choice among configurations having a different
+balance of power optimization and signal-processing capabilities.
+
+6.3.8.1
+
+DAC Playback on Headphones, Stereo, 48 kHz, DVDD = 1.8 V, AVDD = 3.3 V,
+HPVDD = 3.3 V
+
+DOSR = 128, Processing Block = PRB_P7 (Interpolation Filter B)
+Power consumption = 24.28 mW
+Table 6-1. PRB_P7 Alternative Processing Blocks, 24.28 mW
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P1
+
+A
+
+1.34
+
+PRB_P2
+
+A
+
+2.86
+
+PRB_P3
+
+A
+
+2.11
+
+PRB_P8
+
+B
+
+1.18
+
+PRB_P9
+
+B
+
+0.53
+
+PRB_P10
+
+B
+
+1.89
+
+PRB_P11
+
+B
+
+0.87
+
+PRB_P23
+
+A
+
+1.48
+
+PRB_P24
+
+A
+
+2.89
+
+PRB_P25
+
+A
+
+3.23
+
+DOSR = 64, Processing Block = PRB_P7 (Interpolation Filter B)
+Power consumption = 24.5 mW
+Table 6-2. PRB_P7 Alternative Processing Blocks, 24.5 mW
+
+6.3.8.2
+
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P1
+
+A
+
+1.17
+
+PRB_P2
+
+A
+
+2.62
+
+PRB_P3
+
+A
+
+2
+
+PRB_P8
+
+B
+
+0.99
+
+PRB_P9
+
+B
+
+0.5
+
+PRB_P10
+
+B
+
+1.46
+
+PRB_P11
+
+B
+
+0.66
+
+PRB_P23
+
+A
+
+1.43
+
+PRB_P24
+
+A
+
+2.69
+
+PRB_P25
+
+A
+
+2.92
+
+DAC Playback on Headphones, Mono, 48 kHz, DVDD = 1.8 V, AVDD = 3.3 V,
+HPVDD = 3.3 V
+
+DOSR = 128, Processing Block = PRB_P12 (Interpolation Filter B)
+Power consumption = 15.4 mW
+Table 6-3. PRB_P12 Alternative Processing Blocks, 15.4 mW
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P4
+
+A
+
+0.57
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+21
+
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+www.ti.com
+
+Table 6-3. PRB_P12 Alternative Processing Blocks, 15.4 mW (continued)
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P5
+
+A
+
+1.48
+
+PRB_P6
+
+A
+
+1.08
+
+PRB_P13
+
+B
+
+0.56
+
+PRB_P14
+
+B
+
+0.27
+
+PRB_P15
+
+B
+
+0.89
+
+PRB_P16
+
+B
+
+0.31
+
+DOSR = 64, Processing Block = PRB_P12 (Interpolation Filter B)
+Power consumption = 15.54 mW
+Table 6-4. PRB_P12 Alternative Processing Blocks, 15.54 mW
+
+6.3.8.3
+
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P4
+
+A
+
+0.37
+
+PRB_P5
+
+A
+
+1.23
+
+PRB_P6
+
+A
+
+1.15
+
+PRB_P13
+
+B
+
+0.43
+
+PRB_P14
+
+B
+
+0.13
+
+PRB_P15
+
+B
+
+0.85
+
+PRB_P16
+
+B
+
+0.21
+
+DAC Playback on Headphones, Stereo, 8 kHz, DVDD = 1.8 V, AVDD = 3.3 V,
+HPVDD = 3.3 V
+
+DOSR = 768, Processing Block = PRB_P7 (Interpolation Filter B)
+Power consumption = 22.44 mW
+Table 6-5. PRB_P7 Alternative Processing Blocks, 22.44 mW
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P1
+
+A
+
+0.02
+
+PRB_P2
+
+A
+
+0.31
+
+PRB_P3
+
+A
+
+0.23
+
+PRB_P8
+
+B
+
+0.28
+
+PRB_P9
+
+B
+
+–0.03
+
+PRB_P10
+
+B
+
+0.14
+
+PRB_P11
+
+B
+
+0.05
+
+PRB_P23
+
+A
+
+0.29
+
+PRB_P24
+
+A
+
+0.26
+
+PRB_P25
+
+A
+
+0.47
+
+DOSR = 384, Processing Block = PRB_P7 (Interpolation Filter B)
+Power consumption = 22.83 mW
+Table 6-6. PRB_P7 Alternative Processing Blocks, 22.83 mW
+
+22
+
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P1
+
+A
+
+0.27
+
+PRB_P2
+
+A
+
+0.4
+
+PRB_P3
+
+A
+
+0.34
+
+PRB_P8
+
+B
+
+0.2
+
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+TLV320DAC3100
+www.ti.com
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+Table 6-6. PRB_P7 Alternative Processing Blocks, 22.83 mW (continued)
+
+6.3.8.4
+
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P9
+
+B
+
+0.08
+
+PRB_P10
+
+B
+
+0.24
+
+PRB_P11
+
+B
+
+0.12
+
+PRB_P23
+
+A
+
+0.23
+
+PRB_P24
+
+A
+
+0.42
+
+PRB_P25
+
+A
+
+0.46
+
+DAC Playback on Headphones, Mono, 8 kHz, DVDD = 1.8 V, AVDD = 3.3 V,
+HPVDD = 3.3 V
+
+DOSR = 768, Processing Block = PRB_P12 (Interpolation Filter B)
+Power consumption = 14.49 mW
+Table 6-7. PRB_P12 Alternative Processing Blocks, 14.49 mW
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P4
+
+A
+
+–0.04
+
+PRB_P5
+
+A
+
+0.2
+–0.01
+
+PRB_P6
+
+A
+
+PRB_P13
+
+B
+
+0.1
+
+PRB_P14
+
+B
+
+0.05
+
+PRB_P15
+
+B
+
+–0.03
+
+PRB_P16
+
+B
+
+0.07
+
+DOSR = 384, Processing Block = PRB_P12 (Interpolation Filter B)
+Power consumption = 14.42 mW
+Table 6-8. PRB_P12 Alternative Processing Blocks, 14.42 mW
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P4
+
+A
+
+0.16
+
+PRB_P5
+
+A
+
+0.3
+
+PRB_P6
+
+A
+
+0.2
+
+PRB_P13
+
+B
+
+0.15
+
+PRB_P14
+
+B
+
+0.07
+
+PRB_P15
+
+B
+
+0.18
+
+PRB_P16
+
+B
+
+0.09
+
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+23
+
+TLV320DAC3100
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+6.3.8.5
+
+www.ti.com
+
+DAC Playback on Headphones, Stereo, 192 kHz, DVDD = 1.8 V, AVDD = 3.3 V,
+HPVDD = 3.3 V
+
+DOSR = 32, Processing Block = PRB_P17 (Interpolation Filter C)
+Power consumption = 27.05 mW
+Table 6-9. PRB_P17 Alternative Processing Blocks, 27.05 mW
+
+6.3.8.6
+
+PROCESSING BLOCK
+
+FILTER
+
+ESTIMATED POWER CHANGE (mW)
+
+PRB_P18
+
+C
+
+5.28
+
+PRB_P19
+
+C
+
+1.98
+
+DAC Playback on Line Out (10 k-Ω load), Stereo, 48 kHz, DVDD = 1.8 V, AVDD = 3 V,
+HPVDD = 3 V
+
+DOSR = 64, Processing Block = PRB_P7 (Interpolation Filter B)
+Power consumption = 12.85 mW
+
+6.3.9
+
+Analog Signals
+The TLV320DAC3100 analog signals consist of:
+• Microphone bias (MICBIAS)
+• Analog inputs AIN1 and AIN2
+• Analog outputs, class-D speaker driver and headphone and lineout driver, providing output capability
+for the DAC, AIN1, AIN2 or a mix of the three
+
+6.3.9.1
+
+MICBIAS
+
+The TLV320DAC3100 device includes a microphone bias circuit that sources up to 4 mA of current and is
+programmable to a 2-V, 2.5-V, or AVDD level. The level is controlled by writing to page 1 / register 46, bits
+D1–D0. Table 6-10 lists this functionality.
+Table 6-10. MICBIAS Settings
+D1
+
+D0
+
+0
+
+0
+
+MICBIAS output is powered down
+
+FUNCTIONALITY
+
+0
+
+1
+
+MICBIAS output is powered to 2 V
+
+1
+
+0
+
+MICBIAS output is powered to 2.5 V
+
+1
+
+1
+
+MICBIAS output is powered to AVDD
+
+During normal operation, MICBIAS can be set to 2.5 V for better performance. However, based on the
+model of the selected microphone, optimal performance can be obtained at another setting and therefore
+the performance at a given setting must be verified.
+The lowest current consumption occurs when MICBIAS is powered down. The next-lowest current
+consumption occurs when MICBIAS is set at AVDD. The highest current consumption occurs when
+MICBIAS is set at 2 V.
+6.3.9.2
+
+Analog Inputs AIN1 and AIN2
+
+AIN1 (pin 13) and AIN2 (pin 14) are inputs to the output mixer along with the DAC output. Page 1 /
+register 35 provides control signals for determining the signals routed through the output mixer. The output
+of the output mixer then can be attenuated or gained through the class-D and, or, headphone and lineout
+drivers.
+
+24
+
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+TLV320DAC3100
+www.ti.com
+
+SLAS671C – FEBRUARY 2010 – REVISED JANUARY 2017
+
+6.3.10 Audio DAC and Audio Analog Outputs
+Each channel of the stereo audio DAC consists of a digital-audio processing block, a digital interpolation
+filter, a digital delta-sigma modulator, and an analog reconstruction filter. The DAC oversampling ratio
+(typically DOSR is between 32 and 128) exhibits good dynamic range by ensuring that the quantization
+noise generated within the delta-sigma modulator stays outside of the audio frequency band. Audio analog
+outputs include stereo headphone, or lineouts, and stereo class-D speaker outputs.
+6.3.10.1 DAC
+The TLV320DAC3100 stereo-audio DAC supports data rates from 8 kHz to 192 kHz. Each channel of the
+stereo audio-DAC consists of a signal-processing engine with fixed processing blocks, a digital
+interpolation filter, a multibit digital delta-sigma modulator, and an analog reconstruction filter. The DAC is
+designed to provide enhanced performance at low sampling rates through increased oversampling and
+image filtering, thereby keeping quantization noise generated within the delta-sigma modulator and signal
+images strongly suppressed within the audio band to beyond 20 kHz. To handle multiple input rates and
+optimize power dissipation and performance, the TLV320DAC3100 device allows the system designer to
+program the oversampling rates over a wide range from 1 to 1024 by configuring page 0 / register 13 and
+page 0 / register 14. The system designer can choose higher oversampling ratios for lower input data
+rates and lower oversampling ratios for higher input data rates.
+The TLV320DAC3100 DAC channel includes a built-in digital interpolation filter to generate oversampled
+data for the delta-sigma modulator. The interpolation filter can be chosen from three different types,
+depending on required frequency response, group delay, and sampling rate.
+DAC power up is controlled by writing to page 0 / register 63, bit D7 for the left channel and bit D6 for the
+right channel. The left-channel DAC clipping flag is provided as a read-only bit on page 0 / register 39, bit
+D7. The right-channel DAC clipping flag is provided as a read-only bit on page 0 / register 39, bit D6.
+6.3.10.1.1 DAC Processing Blocks
+The TLV320DAC3100 device implements signal-processing capabilities and interpolation filtering through
+processing blocks. These fixed processing blocks give users the choice of how much and what type of
+signal processing they use and which interpolation filter is applied.
+The choices among these processing blocks allow the system designer to balance power conservation
+and signal-processing flexibility. Table 6-11 gives an overview of all available processing blocks of the
+DAC channel and their properties. The resource-class column gives an approximate indication of power
+consumption for the digital (DVDD) supply; however, based on the out-of-band noise spectrum, the analog
+power consumption of the drivers (HPVDD) may differ.
+The signal processing blocks available are:
+• First-order IIR
+• Scalable number of biquad filters
+• 3D effect
+• Digital sine-wave (beep) generator
+The processing blocks are tuned for common cases and can achieve high image rejection or low group
+delay in combination with various signal-processing effects such as audio effects and frequency shaping.
+The available first-order IIR and biquad filters have fully user-programmable coefficients.
+Table 6-11. Overview – DAC Predefined Processing Blocks
+PROCESSING
+BLOCK NO.
+
+INTERPOLATION
+FILTER
+
+CHANNEL
+
+FIRST-ORDER
+IIR AVAILABLE
+
+NUMBER OF
+BIQUADS
+
+PRB_P1
+
+A
+
+PRB_P2
+
+A
+
+PRB_P3
+PRB_P4
+
+DRC
+
+3D
+
+BEEP
+GENERATOR
+
+Stereo
+
+No
+
+Stereo
+
+Yes
+
+A
+
+Stereo
+
+A
+
+Left
+
+RESOURCE
+CLASS
+
+3
+
+No
+
+No
+
+No
+
+8
+
+6
+
+Yes
+
+No
+
+No
+
+12
+
+Yes
+
+6
+
+No
+
+No
+
+No
+
+10
+
+No
+
+3
+
+No
+
+No
+
+No
+
+4
+
+Detailed Description
+
+Copyright © 2010–2017, Texas Instruments Incorporated
+
+Submit Documentation Feedback
+Product Folder Links: TLV320DAC3100
+
+25
+
+
