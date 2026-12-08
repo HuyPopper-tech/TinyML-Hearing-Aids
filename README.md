@@ -30,10 +30,10 @@ Local Git, editor, and agent metadata may also appear as hidden files or directo
 MP34DT05 digital microphone
     │ PDM
     ▼
-M55M1 DMIC capture and DMA
-    │ signed PCM24 at 16 kHz
+M55M1 DMIC (+36 dB, HPF off), FIFO16 and DMA16
+    │ signed PCM16 at 16 kHz
     ▼
-Input gain, compressor, and limiter
+PCM16 normalization by 32768
     ├──► Causal spectral features ──► DeepFIR R2 controller on Ethos-U55
     │                                      │ gain / phase
     │                                      ▼
@@ -51,7 +51,7 @@ Input gain, compressor, and limiter
 | Microphone | ST MP34DT05TR-A digital PDM microphone |
 | Audio output | TI TLV320DAC3100 DAC and 3.5 mm audio connector |
 | Processing format | Mono, 16,000 samples/s, 16-sample hops |
-| Capture / playback | Signed PCM24 in 32-bit capture storage / PCM16 playback |
+| Capture / playback | Signed PCM16 capture and playback |
 | Scheduling | Bare-metal foreground loop with DMA and bounded interrupt work |
 | Hardware design | KiCad 9 project with four copper layers |
 

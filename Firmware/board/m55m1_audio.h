@@ -40,13 +40,6 @@ const volatile audio_startup_trace_t *m55m1_audio_get_startup_trace(void);
 #error "M55M1_DAC_GAIN_DB must be in [-63, 0]"
 #endif
 #define M55M1_AUDIO_SAFE_MAX_GAIN_DB M55M1_DAC_GAIN_DB
-// Whole-dB DMIC DSP gain; exclude -128 dB, misencoded by the bundled BSP.
-#ifndef M55M1_DMIC_GAIN_DB
-#define M55M1_DMIC_GAIN_DB 12
-#endif
-#if M55M1_DMIC_GAIN_DB < -127 || M55M1_DMIC_GAIN_DB > 36
-#error "M55M1_DMIC_GAIN_DB must be in [-127, 36]"
-#endif
 
 typedef enum {
     M55M1_AUDIO_PROFILE_16KHZ = 0,
@@ -174,25 +167,25 @@ void m55m1_audio_dmic_stop(void);
 
 /**
  * @brief Copy the completed capture block.
- * @param destination Caller storage for sign-extended PCM24 (-8388608..8388607).
+ * @param destination Caller storage for signed PCM16 samples.
  * @param sample_count Exact configured count.
  * @return True when a block was consumed.
  *
  * Foreground-only; the DMA ISR remains the producer. The caller retains
  * ownership of destination.
  */
-bool m55m1_audio_dmic_take_block(int32_t *destination, uint16_t sample_count);
+bool m55m1_audio_dmic_take_block(int16_t *destination, uint16_t sample_count);
 
 /**
  * @brief Copy a block and its capture tag.
- * @param destination Caller storage for sign-extended PCM24 (-8388608..8388607).
+ * @param destination Caller storage for signed PCM16 samples.
  * @param sample_count Exact configured count.
  * @param timing Output sequence/timestamp.
  * @return True when a block and timing tag were consumed.
  *
  * Foreground-only. The caller retains ownership of both output buffers.
  */
-bool m55m1_audio_dmic_take_block_timed(int32_t *destination, uint16_t sample_count,
+bool m55m1_audio_dmic_take_block_timed(int16_t *destination, uint16_t sample_count,
                                        m55m1_audio_dmic_block_timing_t *timing);
 
 /**

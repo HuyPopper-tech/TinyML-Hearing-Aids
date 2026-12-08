@@ -22,7 +22,6 @@
 #include "services/deepfir/deepfir_model_binding.h"
 #include "services/deepfir/deepfir_cmsis_fft_adapter.h"
 #include "services/deepfir/deepfir_inference_service.h"
-#include "services/deepfir/deepfir_input_conditioner.h"
 #include "services/deepfir/deepfir_model_package.h"
 #include "services/deepfir/deepfir_model_adapter.h"
 #include "services/deepfir/deepfir_tensor_binding.h"
@@ -59,8 +58,6 @@ alignas(16) static deepfir_cmsis_fft_context_t g_fft_context
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
 static deepfir_inference_timing_t g_last_timing;
 #endif
-alignas(16) static deepfir_input_conditioner_t g_input_conditioner
-    __attribute__((section(".bss.DTCM.ZeroInit")));
 static bool g_initialized;
 static bool g_faulted;
 static bool g_processing;
@@ -604,7 +601,6 @@ extern "C" bool deepfir_inference_init(void) {
     }
 #endif
     DEEPFIR_TRACE_INIT("state.reset", "BEGIN", 0);
-    deepfir_input_conditioner_reset(&g_input_conditioner);
     g_initialized = true;
     deepfir_inference_reset();
     return true;
@@ -616,7 +612,6 @@ extern "C" void deepfir_inference_reset(void) {
     }
     deepfir_feature_reset(&g_feature_state);
     deepfir_model_adapter_reset(&g_adapter);
-    deepfir_input_conditioner_reset_stream(&g_input_conditioner);
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
     g_last_timing = {};
 #endif
@@ -626,18 +621,7 @@ static int process_input(const int16_t *input, uint32_t sample_count, float *out
     return deepfir_model_adapter_process_pcm16(&g_adapter, input, sample_count, output);
 }
 
-static int process_input(const int32_t *input, uint32_t sample_count, float *output) {
-    float conditioned[DEEPFIR_DSP_HOP];
-    const int status = deepfir_input_conditioner_process(&g_input_conditioner, input,
-                                                        sample_count, conditioned);
-    if (status != 0) {
-        return status;
-    }
-    return deepfir_model_adapter_process_float(&g_adapter, conditioned, sample_count, output);
-}
-
-template <typename Sample>
-static bool process_audio(const Sample *input, int16_t *output, uint32_t sample_count) {
+static bool process_audio(const int16_t *input, int16_t *output, uint32_t sample_count) {
     if (!g_initialized || g_faulted || g_processing || input == nullptr || output == nullptr ||
         sample_count != DEEPFIR_DSP_HOP) {
         return false;
@@ -720,11 +704,6 @@ static bool process_audio(const Sample *input, int16_t *output, uint32_t sample_
 
 extern "C" bool deepfir_inference_process(const int16_t *input, int16_t *output,
                                           uint32_t sample_count) {
-    return process_audio(input, output, sample_count);
-}
-
-extern "C" bool deepfir_inference_process_pcm24(const int32_t *input, int16_t *output,
-                                                uint32_t sample_count) {
     return process_audio(input, output, sample_count);
 }
 

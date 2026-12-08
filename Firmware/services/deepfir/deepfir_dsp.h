@@ -57,7 +57,7 @@ void deepfir_feature_reset(deepfir_feature_state_t *state);
 int deepfir_feature_pcm16(const int16_t *pcm, uint32_t count, int16_t *feature, void *context);
 /**
  * @brief Extract features from an already normalized hop without a second PCM conversion.
- * @param pcm Separate caller-owned 16-float normalized hop, including conditioned PCM24.
+ * @param pcm Separate caller-owned 16-float normalized hop.
  * @param count Must equal 16.
  * @param feature Caller-owned 387-code destination in bin/channel order.
  * @param context Sole foreground-owned deepfir_feature_state_t.

@@ -17,9 +17,9 @@ extern "C" {
 typedef struct {
     /** Contiguous DMIC hops observed before inference; cumulative until board reset. */
     uint64_t input_samples;
-    /** Exact PCM24 endpoints (-8388608 or +8388607), not all distortion. */
+    /** Exact PCM16 endpoints (-32768 or +32767), not all distortion. */
     uint64_t input_clip_samples;
-    /** Largest absolute PCM24 code observed, in the range 0..8388608. */
+    /** Largest absolute PCM16 code observed, in the range 0..32768. */
     uint32_t input_peak;
     uint32_t sequence_faults;
     uint32_t deadline_misses;

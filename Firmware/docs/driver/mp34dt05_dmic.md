@@ -1,23 +1,18 @@
 # MP34DT05 DMIC Capture Notes
 
-## Current custom binding — 2026-11-14
+## Current custom binding
 
-Custom product: PA1 DMIC clock / PA2 data, DMIC0 channel2, rising edge, OSR=128 at 16 kHz; RX LPPDMA0 channel0. The product hop is16 samples.
+The product uses PA1 for DMIC clock, PA2 for data and DMIC0 channel 2 with a
+rising-edge latch. A nominal 2.048 MHz PDM clock and OSR 128 yield mono
+16 kHz PCM. LPPDMA0 channel 0 transfers 16 halfwords into each of two
+non-cacheable slots. Foreground copies the signed PCM16 block after DMA
+completion and normalizes by 32768 in the DeepFIR adapter.
 
-The approved input-conditioning trial uses +12 dB DMIC gain, FIFO24 and 32-bit DMA transfers.
-Two non-cacheable slots each hold 16 words. Foreground sign-extends bits23:0
-to `int32_t`; unused upper bits are ignored. Transport keeps these PCM24 codes
-through normalization by 8388608, then a fixed +21 dB software preamp,
-soft-knee compressor and independent -1 dBFS limiter before the shared frontend/FIR. The model still
-uses INT16 tensors; playback remains PCM16 with DAC startup gain -9 dB.
-PCM24 retains precision; it does not add acoustic or DMIC saturation headroom.
-The compressor is -12 dBFS, 3:1, 6 dB knee, 3 ms attack and 120 ms release.
-The detector has instantaneous hop-peak attack and 20 ms decay; the limiter has
-immediate attack and 20 ms release. These gain time constants add no lookahead.
-Board alignment, audible sensitivity, timing and power remain unmeasured for this trial.
-See [SWD trial procedure](../DMIC_CLIPPING_SWD.md).
-
-See [R2 integration](../r2_custom_integration.md) for current ownership/recovery and evidence limits.
+CMake fixes DMIC gain at +36 dB. The board clears both DMIC HPF enable bits
+after peripheral initialization and when enabling capture, including after
+recovery. The [SWD clipping guide](../DMIC_CLIPPING_SWD.md) documents
+gain/format checks and endpoint counts. The [R2 integration record](../r2_custom_integration.md)
+describes block ownership and recovery.
 
 ## Historical transport/reference notes
 

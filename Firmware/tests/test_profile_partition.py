@@ -11,7 +11,7 @@ class ProfilePartitionTests(unittest.TestCase):
     def test_release_skips_stage_work_and_diagnostic_profiles_retain_it(self):
         source = (ROOT/'services/deepfir/deepfir_inference_service.cpp').read_text()
         callbacks = source[source.index('int feature_callback('):source.index('} // namespace')]
-        process = source[source.index('template <typename Sample>'):
+        process = source[source.index('static bool process_audio('):
                          source.index('extern "C" bool deepfir_inference_process(')]
         getter = source[source.index('extern "C" void deepfir_inference_get_last_timing('):
                         source.index('extern "C" void deepfir_inference_get_memory(')]
@@ -54,8 +54,7 @@ class ProfilePartitionTests(unittest.TestCase):
         struct Interpreter { int Invoke() { ++invokes; return inference_status; } } interpreter;
         Interpreter *g_interpreter = &interpreter;
         ''' + callbacks + r'''
-        template <typename Sample>
-        int process_input(const Sample *, uint32_t, float *output) {
+        int process_input(const int16_t *, uint32_t, float *output) {
             for (unsigned i=0; i<16; ++i) output[i] = (int)i == bad_lane ? NAN : .5f;
             return feature_status;
         }
@@ -71,6 +70,7 @@ class ProfilePartitionTests(unittest.TestCase):
             }
             for (unsigned i=0; i<4; ++i) g_outputs[i] = tensors+3+i;
             float pcm[16] = {};
+            int16_t input[16] = {};
             int16_t feature[387], output[16], saved[16];
             assert(!feature_callback(pcm,16,feature,nullptr) && features == 1);
             assert(!infer_callback(inputs,3,outputs,4,nullptr) && invokes == 1);
@@ -79,17 +79,17 @@ class ProfilePartitionTests(unittest.TestCase):
             inference_status = 1;
             assert(infer_callback(inputs,3,outputs,4,nullptr) == -2 && invokes == 2);
             assert(infer_callback(inputs,2,outputs,4,nullptr) == -1 && invokes == 2);
-            assert(process_audio(pcm,output,16));
+            assert(process_audio(input,output,16));
             for (unsigned i=0; i<16; ++i) assert(output[i] == 16384);
             for (unsigned lane=0; lane<16; ++lane) {
                 bad_lane = lane; g_faulted = false;
                 std::memset(output,0x35,sizeof(output)); std::memcpy(saved,output,sizeof(output));
-                assert(!process_audio(pcm,output,16) && g_faulted && !g_processing);
+                assert(!process_audio(input,output,16) && g_faulted && !g_processing);
                 assert(!std::memcmp(saved,output,sizeof(output)));
-                assert(!process_audio(pcm,output,16));
+                assert(!process_audio(input,output,16));
             }
             g_faulted = false; bad_lane = -1; feature_status = -7;
-            assert(!process_audio(pcm,output,16) && g_faulted && !g_processing);
+            assert(!process_audio(input,output,16) && g_faulted && !g_processing);
             deepfir_inference_timing_t timing;
             std::memset(&timing,0x35,sizeof(timing));
             deepfir_inference_get_last_timing(&timing);

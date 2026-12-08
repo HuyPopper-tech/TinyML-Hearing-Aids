@@ -1,8 +1,7 @@
 # Fixed +21 dB input trial — 2026-11-14
 
-For new firmware builds, gains can be changed through
-[CMake audio gain configuration](AUDIO_GAIN_CONFIGURATION.md). This procedure
-and the previously delivered package describe the default 12/21/-9 dB settings.
+This archived procedure describes the 12/21/-9 dB PCM24 conditioner package.
+For PCM16 builds use the [current SWD clipping guide](DMIC_CLIPPING_SWD.md).
 
 This package contains one Release configuration, not an acoustic calibration.
 Use `M55M1_GestureAI.bin` and its matching `M55M1_GestureAI.axf` together.

@@ -52,27 +52,20 @@ void deepfir_inference_get_memory(deepfir_inference_memory_t *memory);
 bool deepfir_inference_init(void);
 
 /**
- * @brief Reset input dynamics, recurrent, feature and FIR state at a stream boundary.
- * @note Preserves conditioner lifetime counters, peaks, minimum gain and latest
- * complete RMS window; discards its partial window. Call with audio stopped.
+ * @brief Reset recurrent, feature and FIR state at a stream boundary.
+ * @note Call with audio stopped.
  * @return None.
  */
 void deepfir_inference_reset(void);
 
 /**
  * @brief Process one 16-sample PCM16 hop into the model output stream.
- * @param input Signed mono PCM16 samples.
+ * @param input Signed mono PCM16 in separate caller-owned storage.
  * @param output Signed mono PCM16 output samples.
  * @param sample_count Must equal 16.
  * @return True when the hop completed successfully.
  */
 bool deepfir_inference_process(const int16_t *input, int16_t *output, uint32_t sample_count);
-
-/** Foreground production hop: 16 sign-extended PCM24 input codes, PCM16 output.
- * Fixed input preamp/compressor/peak guard feeds the same float hop to frontend/FIR.
- * Input/output must be separate caller-owned storage. Shares the single stream
- * state with the PCM16 replay API; reset before changing streams/formats. */
-bool deepfir_inference_process_pcm24(const int32_t *input, int16_t *output, uint32_t sample_count);
 
 /**
  * @brief Read the last Debug/Release Probe stage timing; ordinary Release returns zero.

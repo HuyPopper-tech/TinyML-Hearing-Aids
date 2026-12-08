@@ -14,7 +14,7 @@ The hardware design is in the sibling [Hardware directory](../Hardware/README.md
 | Inference | TensorFlow Lite Micro with Ethos-U55 runtime |
 | Sampling | Mono, 16 kHz |
 | Processing hop | 16 samples, corresponding to a 1 ms interval |
-| Input | DMIC FIFO24/DMA32, sign-extended PCM24 |
+| Input | DMIC +36 dB, both HPF groups disabled, FIFO16/LPPDMA16 |
 | Output | PCM16 through I2S1 DMA to TLV320DAC3100 |
 | Model placement | SRAM enabled by the standard build scripts |
 | Scheduling | Bare-metal event loop, DMA-driven capture and playback |
@@ -26,9 +26,8 @@ The 1 ms hop determines the interval between processing blocks. It does not esta
 
 ```text
 DMIC DMA
-  → signed PCM24 conversion and normalization
-  → software preamplifier, compressor, and input limiter
-  → shared conditioned float samples
+  → signed PCM16 normalization by 32768
+  → shared normalized float samples
       ├── spectral analysis → quantized DeepFIR R2 controller
       │                          → recurrent feedback and FIR reconstruction
       └── waveform history ────────────────────→ FIR / crossfade
@@ -39,7 +38,8 @@ DMIC DMA
 
 The causal frontend uses a 256-sample Hamming-windowed FFT, advances by 16 samples, and retains the feature context required by the deployed model. The controller consumes three INT16 inputs and produces four INT16 outputs representing gain, phase, and updated recurrent states. The DSP path applies 128-tap FIR filters with a 16-sample crossfade.
 
-The production input conditioner uses a -12 dBFS compressor threshold, a 3:1 ratio, a 6 dB knee, and 3/120 ms attack/release constants. An independent limiter uses a -1 dBFS input ceiling. Gain settings and dynamics operate before model analysis and FIR waveform processing. The limiter's digital input ceiling requires separate acoustic calibration at the headphone output.
+The DMIC applies its fixed digital gain before the FIFO. Use the SWD endpoint counters
+and the paired PCM capture to characterize clipping and low-frequency content on the board.
 
 Audio processing runs in the foreground. Interrupt handlers acknowledge events and transfer buffer ownership. Realtime buffers have fixed capacity, and background work must fit around audio deadlines. The [pipeline verification record](docs/verification/2026-11-14-pipeline-cleanup.md) explains the numerical checks and runtime boundaries.
 
@@ -50,7 +50,7 @@ Firmware/
 ├── app/                 Boot composition and foreground event loop
 ├── services/
 │   ├── audio_pipeline/  Hop scheduling, processing, fault handling, and statistics
-│   └── deepfir/         Conditioning, features, model adapter, inference, and FIR DSP
+│   └── deepfir/         Features, model adapter, inference, and FIR DSP
 ├── drivers/             Audio transport, DAC, debug UART, and Ethos-U runtime
 ├── board/               PCB pins, clocks, DMA, IRQs, power, and timebase
 ├── common/              Portable utilities
@@ -136,21 +136,13 @@ The compilation database is copied on Windows and linked on POSIX to the most re
 
 ## Audio gain settings
 
-| CMake variable | Default | Accepted range | Effect |
-| --- | --- | --- | --- |
-| `M55M1_DMIC_GAIN_DB` | 12 dB | -127 to 36 dB | Digital DMIC gain before capture |
-| `M55M1_SOFTWARE_GAIN_DB` | 21 dB | 0 to 36 dB | Input gain before compression and shared analysis/FIR processing |
-| `M55M1_DAC_GAIN_DB` | -9 dB | -63 to 0 dB | DAC startup digital volume and runtime ceiling |
+| CMake variable | Setting | Effect |
+| --- | --- | --- |
+| `M55M1_DMIC_GAIN_DB` | Fixed +36 dB | Digital DMIC gain before capture |
+| `M55M1_DAC_GAIN_DB` | Default -9 dB, range -63 to 0 dB | DAC startup digital volume and runtime ceiling |
 
-Values must be canonical whole-dB integers. Configure overrides after selecting a build profile:
-
-```powershell
-.\build.bat release config
-cmake -S . -B build -DM55M1_DMIC_GAIN_DB=12 -DM55M1_SOFTWARE_GAIN_DB=21 -DM55M1_DAC_GAIN_DB=-9
-.\build.bat release build
-```
-
-The build scripts preserve cached gain overrides. Set each build directory separately. See the [gain configuration guide](docs/AUDIO_GAIN_CONFIGURATION.md) for validation rules and signal-level implications.
+CMake applies +36 dB across build profiles, including reconfigured build directories.
+See the [gain configuration guide](docs/AUDIO_GAIN_CONFIGURATION.md) for DAC overrides.
 
 ## Model artifacts and diagnostics
 
@@ -212,7 +204,7 @@ For board evaluation, record the board revision, build configuration, AXF/BIN ha
 | [R2 integration](docs/r2_custom_integration.md) | Model identity, runtime contract, replay, and acceptance |
 | [Gain configuration](docs/AUDIO_GAIN_CONFIGURATION.md) | Gain defaults, ranges, and overrides |
 | [OpenOCD debugging](docs/M55M1_OPENOCD_DEBUG.md) | Installation, programming, attach, and recovery |
-| [Input long trial](docs/INPUT_LONG_TRIAL.md) | PCM24 conditioning and sustained board observation |
+| [Input long trial](docs/INPUT_LONG_TRIAL.md) | Historical PCM24 conditioner trial |
 | [Low-power operation](docs/continuous_low_power.md) | Idle policy and board power-comparison procedure |
 | [Pipeline verification](docs/verification/2026-11-14-pipeline-cleanup.md) | Numerical and build evidence with board verification limits |
 | [Hardware README](../Hardware/README.md) | Schematics, PCB, interfaces, and manufacturing files |

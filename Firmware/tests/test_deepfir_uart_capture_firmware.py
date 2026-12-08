@@ -72,12 +72,12 @@ class DeepfirUartCaptureFirmwareTests(unittest.TestCase):
             void audio_transport_wait_for_work(void) {}
             void audio_transport_stop_safe(void) { ++stops; }
             bool audio_transport_take_capture(
-                int32_t destination[AUDIO_TRANSPORT_SAMPLES_PER_BLOCK],
+                int16_t destination[AUDIO_TRANSPORT_SAMPLES_PER_BLOCK],
                 audio_transport_capture_timing_t *timing)
             {
                 ++frame;
                 for (uint32_t index = 0U; index < AUDIO_TRANSPORT_SAMPLES_PER_BLOCK; ++index) {
-                    destination[index] = (int32_t)(frame * AUDIO_TRANSPORT_SAMPLES_PER_BLOCK + index) * 256;
+                    destination[index] = (int16_t)(frame * AUDIO_TRANSPORT_SAMPLES_PER_BLOCK + index);
                 }
                 timing->sequence = frame;
                 timing->completed_cycle = frame * 1000U;
@@ -103,12 +103,12 @@ class DeepfirUartCaptureFirmwareTests(unittest.TestCase):
             uint32_t audio_transport_cycles_to_us(uint32_t cycles) { return cycles; }
             bool deepfir_inference_init(void) { return true; }
             void deepfir_inference_reset(void) {}
-            bool deepfir_inference_process_pcm24(const int32_t *input, int16_t *output,
+            bool deepfir_inference_process(const int16_t *input, int16_t *output,
                                            uint32_t count)
             {
                 if (fail_inference && frame == 12U) return false;
                 for (uint32_t index = 0U; index < count; ++index) {
-                    output[index] = (int16_t)(input[index] / 256 + 100);
+                    output[index] = (int16_t)(input[index] + 100);
                 }
                 return true;
             }
@@ -176,7 +176,7 @@ class DeepfirUartCaptureFirmwareTests(unittest.TestCase):
                     read_u32(packet + packet_offset + 16U) != 16000U ||
                     read_u32(packet + packet_offset + 20U) != 16000U ||
                     packet_length != packet_offset + 64048U) return 6;
-                if ((int16_t)read_u16(packet + packet_offset + 28U) != 30 ||
+                if ((int16_t)read_u16(packet + packet_offset + 28U) != 36 ||
                     read_u32(packet + packet_offset + 32U) != 0U ||
                     read_u32(packet + packet_offset + 36U) != 0U ||
                     read_u32(packet + packet_offset + 40U) != 0U) return 11;
@@ -202,7 +202,7 @@ class DeepfirUartCaptureFirmwareTests(unittest.TestCase):
             ["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
              "-DM55M1_RUNTIME_TELEMETRY=0", "-DM55M1_AUDIO_RELEASE_PROBE=0",
              "-DM55M1_AUDIO_UART_PCM_CAPTURE=1", "-DM55M1_ENABLE_DAC_I2S_OUTPUT=1",
-             "-DM55M1_DMIC_GAIN_DB=30", "-I", str(ROOT), str(temporary),
+             "-DM55M1_DMIC_GAIN_DB=36", "-I", str(ROOT), str(temporary),
              str(ROOT / "services/audio_pipeline/audio_pipeline.c"),
              "-o", str(executable)],
             capture_output=True, text=True, check=False,

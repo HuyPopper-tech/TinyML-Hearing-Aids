@@ -85,9 +85,37 @@ void test_failure(int value) {
 int test_step(const int16_t *pcm, float *out) {
     return deepfir_model_adapter_process_pcm16(&adapter, pcm, 16, out);
 }
-int test_step24(const int32_t *pcm, float *out) {
-    return deepfir_model_adapter_process_pcm24(&adapter, pcm, 16, out);
+static int check_normalized_pcm(const float *pcm, uint32_t count, int16_t *feature, void *user) {
+    const int16_t *expected = user;
+    (void)feature;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (pcm[i] != (float)ldexp((double)expected[i], -15)) {
+            return -1;
+        }
+    }
+    return -73;
 }
+
+int test_pcm16_normalization(void) {
+    int16_t pcm[16];
+    float out[16];
+    test_reset();
+    adapter.feature = check_normalized_pcm;
+    adapter.feature_context = pcm;
+    for (int32_t base = INT16_MIN; base <= INT16_MAX; base += 16) {
+        for (int32_t lane = 0; lane < 16; ++lane) {
+            pcm[lane] = (int16_t)(base + lane);
+        }
+        if (test_step(pcm, out) != -73) {
+            test_reset();
+            return 1;
+        }
+        adapter.faulted = 0;
+    }
+    test_reset();
+    return 0;
+}
+
 void test_feature_context(int16_t *out) {
     memcpy(out, adapter.feature_context_buffer, sizeof(adapter.feature_context_buffer));
 }

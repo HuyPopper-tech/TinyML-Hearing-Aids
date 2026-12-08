@@ -24,11 +24,14 @@ class R2OptimizationTests(unittest.TestCase):
                 self.assertIsNotNone(region)
                 start, length = (int(value, 16) for value in region.groups())
                 self.assertLessEqual(start + length, 0x2001e000)
-                for name in ('g_adapter', 'g_feature_state', 'g_fft_context', 'g_input_conditioner'):
+                state_bytes = 0
+                self.assertNotIn('g_input_conditioner', text)
+                for name in ('g_adapter', 'g_feature_state', 'g_fft_context'):
                     symbol = re.search(r'::'+name+r'\s+(0x[0-9a-fA-F]+)\s+Data\s+(\d+)\s+', text)
                     self.assertIsNotNone(symbol, name)
                     address, size = int(symbol[1], 16), int(symbol[2])
                     self.assertGreater(size, 0)
+                    state_bytes += size
                     self.assertEqual(address % 16, 0)
                     self.assertGreaterEqual(address, start)
                     self.assertLessEqual(address + size, start + length)
@@ -46,13 +49,13 @@ class R2OptimizationTests(unittest.TestCase):
                                     r'\.bss.DTCM.ZeroInit\s+deepfir_inference_service.o', text)
                 self.assertIsNotNone(section)
                 expected = int(section[1], 16)
-                self.assertGreaterEqual(expected, 7432)
+                self.assertGreaterEqual(expected, state_bytes)
                 self.assertRegex(report.stdout, r'CPU-only DeepFIR DTCM\s*:\s*' +
                                  re.escape(f'{expected:,} B'))
 
     def test_release_render_atomicity_without_stage_timing(self):
         source = (ROOT/'services/deepfir/deepfir_inference_service.cpp').read_text()
-        process = source[source.index('template <typename Sample>'):
+        process = source[source.index('static bool process_audio('):
                          source.index('extern "C" bool deepfir_inference_process(')]
         harness = r'''
         #include <cassert>
@@ -68,8 +71,7 @@ class R2OptimizationTests(unittest.TestCase):
         uint32_t elapsed_us(uint32_t start, uint32_t end) {
             ++conversions; return end - start;
         }
-        template <typename Sample>
-        int process_input(const Sample *, uint32_t, float *output) {
+        int process_input(const int16_t *, uint32_t, float *output) {
             for (unsigned i=0; i<16; ++i) output[i] = 0.5f;
             if (failure == 2) output[bad_lane] = NAN;
             return failure == 1 ? -2 : 0;
@@ -77,7 +79,7 @@ class R2OptimizationTests(unittest.TestCase):
         #define DEEPFIR_TRACE_HOP(...) ((void)0)
         ''' + process + r'''
         int main() {
-            int32_t input[16] = {};
+            int16_t input[16] = {};
             int16_t output[16], before[16];
             assert(process_audio(input, output, 16));
             assert(conversions == 0 && cycles == 0 && !g_faulted && !g_processing);

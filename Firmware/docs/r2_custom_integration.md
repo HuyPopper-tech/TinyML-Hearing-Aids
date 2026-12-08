@@ -1,10 +1,11 @@
 # Tích hợp DeepFIR R2 trên custom M55M1 — 2026-11-08
 
-Current input trial (2026-11-14): PCM24/16 kHz, DMIC +12 dB, software +21 dB
-with shared pre-frontend/FIR compression (3/120 ms) and independent peak limiting.
-Raw model replay stays unchanged. Frontend ring storage preserves the causal frame;
-normal Release omits service stage timing while retaining deadline/SWD statistics.
-See [current verification and board acceptance limits](verification/2026-11-14-pipeline-cleanup.md).
+Current capture uses mono PCM16 at 16 kHz, fixed DMIC gain +36 dB and both
+DMIC HPF groups disabled. Product and PCM16 replay use `pcm/32768` before the
+shared frontend and FIR. Frontend ring storage preserves the causal frame.
+Normal Release retains deadline/SWD statistics with stage timing gated off.
+See the [current SWD guide](DMIC_CLIPPING_SWD.md) and the
+[historical PCM24 verification](verification/2026-11-14-pipeline-cleanup.md).
 
 ## Current status — 2026-11-09
 
@@ -107,11 +108,9 @@ là next-input state sau feedback.
 | Stereo ping/pong + silence | DAC driver/PDMA | chỉ sửa slot đã trả; gate DMA + bounded busy/TD check + barriers |
 
 `deepfir_reconstruction.c` là DSP stateless ở services, không nằm trong models.
-Production capture trial (2026-11-14): FIFO24/DMA32, signed PCM24 in `int32_t`,
-normalized by 8388608 before the shared frontend/FIR. PCM16 replay retains
-`pcm/32768`; `PCM24 = PCM16 * 256` gives identical normalized values.
-The model tensor ABI and PCM16 playback remain unchanged. This capture change
-has host/build validation only; earlier PCM16 board timing does not validate it.
+Production capture uses FIFO16 and LPPDMA16 into two signed PCM16 blocks.
+Foreground passes the exact codes to the model adapter. The current image
+requires its own timing and clipping measurements on the custom board.
 
 Frontend uses normalized PCM, Hamming đối xứng mẫu số255, FFT256 forward không chuẩn
 hóa, magnitude/real/imag theo contract; previous ban đầu zero. Reconstruction

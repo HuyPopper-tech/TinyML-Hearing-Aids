@@ -24,8 +24,6 @@
 #define M55M1_AUDIO_RELEASE_PROBE 0
 #endif
 
-#define AUDIO_PIPELINE_PCM24_MIN (-8388608)
-#define AUDIO_PIPELINE_PCM24_MAX 8388607
 #ifndef M55M1_AUDIO_UART_PCM_CAPTURE
 #define M55M1_AUDIO_UART_PCM_CAPTURE 0
 #endif
@@ -34,7 +32,7 @@
 #endif
 
 typedef struct {
-    int32_t capture[AUDIO_TRANSPORT_SAMPLES_PER_BLOCK];
+    int16_t capture[AUDIO_TRANSPORT_SAMPLES_PER_BLOCK];
     int16_t playback[AUDIO_TRANSPORT_SAMPLES_PER_BLOCK];
 } audio_working_set_t;
 
@@ -48,19 +46,23 @@ static uint32_t g_expected_sequence;
 static volatile audio_pipeline_stats_t g_stats
     __attribute__((section(".bss.audio_pipeline_stats")));
 
-static void record_input_levels(const int32_t *samples) {
-    uint32_t peak = g_stats.input_peak;
-    uint32_t clips = 0U;
+static void record_pcm_stats(const int16_t *samples, uint32_t *peak, uint32_t *clip_samples) {
     for (uint32_t index = 0U; index < AUDIO_TRANSPORT_SAMPLES_PER_BLOCK; ++index) {
         const int32_t sample = samples[index];
         const uint32_t magnitude = (uint32_t)(sample < 0 ? -sample : sample);
-        if (magnitude > peak) {
-            peak = magnitude;
+        if (magnitude > *peak) {
+            *peak = magnitude;
         }
-        if (sample == AUDIO_PIPELINE_PCM24_MIN || sample == AUDIO_PIPELINE_PCM24_MAX) {
-            ++clips;
+        if (sample == INT16_MIN || sample == INT16_MAX) {
+            ++*clip_samples;
         }
     }
+}
+
+static void record_input_levels(const int16_t *samples) {
+    uint32_t peak = g_stats.input_peak;
+    uint32_t clips = 0U;
+    record_pcm_stats(samples, &peak, &clips);
     g_stats.input_peak = peak;
     g_stats.input_clip_samples += clips;
     g_stats.input_samples += AUDIO_TRANSPORT_SAMPLES_PER_BLOCK;
@@ -474,7 +476,7 @@ static void capture_send_packet(uint32_t status) {
     }
 }
 
-static void capture_store_hop(const int32_t *input, const int16_t *output, uint32_t sequence) {
+static void capture_store_hop(const int16_t *input, const int16_t *output, uint32_t sequence) {
     if (g_capture_has_sequence && (sequence != g_capture_last_sequence + 1U)) {
         ++g_capture_sequence_gaps;
     }
@@ -483,12 +485,9 @@ static void capture_store_hop(const int32_t *input, const int16_t *output, uint3
 
     for (uint32_t index = 0U; index < AUDIO_TRANSPORT_SAMPLES_PER_BLOCK; ++index) {
         const uint32_t destination = g_capture_sample_count + index;
-        // Legacy PCM16 export discards low eight bits, rounding negatives downward.
-        const int32_t sample = input[index];
-        g_capture_input[destination] = (int16_t)((sample - (sample < 0 ? 255 : 0)) / 256);
+        g_capture_input[destination] = input[index];
         g_capture_output[destination] = output[index];
-        if ((input[index] == AUDIO_PIPELINE_PCM24_MIN) ||
-            (input[index] == AUDIO_PIPELINE_PCM24_MAX)) {
+        if ((input[index] == INT16_MIN) || (input[index] == INT16_MAX)) {
             ++g_capture_input_clips;
         }
         if ((output[index] == INT16_MIN) || (output[index] == INT16_MAX)) {
@@ -552,32 +551,6 @@ typedef struct {
 
 static uint32_t g_frame_count;
 static audio_pipeline_debug_stats_t g_debug_stats;
-
-static void record_pcm24_stats(const int32_t *samples, uint32_t *peak, uint32_t *clip_samples) {
-    for (uint32_t index = 0U; index < AUDIO_TRANSPORT_SAMPLES_PER_BLOCK; ++index) {
-        const int32_t sample = samples[index];
-        const uint32_t magnitude = (uint32_t)(sample < 0 ? -sample : sample);
-        if (magnitude > *peak) {
-            *peak = magnitude;
-        }
-        if (sample == AUDIO_PIPELINE_PCM24_MIN || sample == AUDIO_PIPELINE_PCM24_MAX) {
-            ++*clip_samples;
-        }
-    }
-}
-
-static void record_pcm_stats(const int16_t *samples, uint32_t *peak, uint32_t *clip_samples) {
-    for (uint32_t index = 0U; index < AUDIO_TRANSPORT_SAMPLES_PER_BLOCK; ++index) {
-        const int32_t sample = samples[index];
-        const uint32_t magnitude = (uint32_t)(sample < 0 ? -sample : sample);
-        if (magnitude > *peak) {
-            *peak = magnitude;
-        }
-        if (sample == -32768 || sample == 32767) {
-            ++*clip_samples;
-        }
-    }
-}
 
 static void record_timing(const deepfir_inference_timing_t *timing) {
     if (timing->feature_us > g_debug_stats.max_feature_us) {
@@ -943,11 +916,11 @@ void audio_pipeline_poll(void) {
 #if M55M1_AUDIO_RELEASE_PROBE
     g_debug_stats.capture_last_sequence = timing.sequence;
 #endif
-    record_pcm24_stats(g_audio_working_set.capture, &g_debug_stats.input_peak,
+    record_pcm_stats(g_audio_working_set.capture, &g_debug_stats.input_peak,
                      &g_debug_stats.input_clip_samples);
 #endif
-    if (!deepfir_inference_process_pcm24(g_audio_working_set.capture, g_audio_working_set.playback,
-                                   AUDIO_TRANSPORT_SAMPLES_PER_BLOCK)) {
+    if (!deepfir_inference_process(g_audio_working_set.capture, g_audio_working_set.playback,
+                                  AUDIO_TRANSPORT_SAMPLES_PER_BLOCK)) {
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
         ++g_debug_stats.model_failures;
         record_progress(timing.completed_cycle, false);

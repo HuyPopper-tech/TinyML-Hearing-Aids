@@ -55,8 +55,9 @@ option(M55M1_MODEL_IN_SRAM "Place the model image in SRAM at runtime" ON)
 
 include(${PROJ_ROOT}/cmake/model_package.cmake)
 
-set(M55M1_DMIC_GAIN_DB 12 CACHE STRING "DMIC DSP gain: whole dB in [-127, 36]")
-set(M55M1_SOFTWARE_GAIN_DB 21 CACHE STRING "Pre-compressor software gain: whole dB in [0, 36]")
+set(M55M1_DMIC_GAIN_DB 36 CACHE INTERNAL "Fixed DMIC DSP gain in dB" FORCE)
+unset(M55M1_SOFTWARE_GAIN_DB CACHE)
+message(STATUS "M55M1_DMIC_GAIN_DB=${M55M1_DMIC_GAIN_DB} dB (fixed)")
 set(M55M1_DAC_GAIN_DB -9 CACHE STRING "DAC startup digital volume and ceiling: whole dB in [-63, 0]")
 
 function(m55m1_validate_gain setting minimum maximum)
@@ -68,9 +69,6 @@ function(m55m1_validate_gain setting minimum maximum)
     message(STATUS "${setting}=${${setting}} dB (range [${minimum}, ${maximum}])")
 endfunction()
 
-# The bundled BSP encodes -128 dB incorrectly; keep that endpoint unavailable.
-m55m1_validate_gain(M55M1_DMIC_GAIN_DB -127 36)
-m55m1_validate_gain(M55M1_SOFTWARE_GAIN_DB 0 36)
 m55m1_validate_gain(M55M1_DAC_GAIN_DB -63 0)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -108,7 +106,6 @@ set(M55M1_DEFS
     NVT_DCACHE_ON=${M55M1_ENABLE_DCACHE_VALUE}
     DEBUG_PORT_UART_IDX=${M55M1_DEBUG_UART_IDX}
     M55M1_DMIC_GAIN_DB=${M55M1_DMIC_GAIN_DB}
-    M55M1_SOFTWARE_GAIN_DB=${M55M1_SOFTWARE_GAIN_DB}
     M55M1_DAC_GAIN_DB=${M55M1_DAC_GAIN_DB}
     M55M1_RUNTIME_TELEMETRY=${M55M1_RUNTIME_TELEMETRY_VALUE}
     ETHOSU_LOG_SEVERITY=-1)
@@ -209,10 +206,8 @@ else()
     set(M55M1_ENABLE_DAC_I2S_OUTPUT_VALUE 0)
 endif()
 
-list(APPEND M55M1_APP_SOURCES ${M55M1_MODEL_SOURCES}
-    ${PROJ_ROOT}/services/deepfir/deepfir_input_conditioner.c)
+list(APPEND M55M1_APP_SOURCES ${M55M1_MODEL_SOURCES})
 set_source_files_properties(
-    ${PROJ_ROOT}/services/deepfir/deepfir_input_conditioner.c
     ${PROJ_ROOT}/services/deepfir/deepfir_features.c
     ${PROJ_ROOT}/services/deepfir/deepfir_dsp.c
     ${PROJ_ROOT}/services/deepfir/deepfir_model_adapter.c

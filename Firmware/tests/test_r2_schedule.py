@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class R2ScheduleTests(unittest.TestCase):
-    def test_built_swd_stats_fit_noncached_region(self):
+    def test_built_pcm16_dma_and_swd_stats_fit_noncached_region(self):
         maps = [ROOT / folder / 'M55M1_GestureAI.axf.map' for folder in ('build', 'build-debug')]
         maps = [path for path in maps if path.exists()]
         if not maps:
@@ -20,14 +20,20 @@ class R2ScheduleTests(unittest.TestCase):
                 text = path.read_text()
                 region = re.search(r'Execution Region SRAM_NONCACHEABLE \(Exec base: (0x[0-9a-fA-F]+), '
                                    r'Load base: .*?, Size: (0x[0-9a-fA-F]+),', text)
-                symbol = re.search(r'^\s*g_stats\s+(0x[0-9a-fA-F]+)\s+Data\s+(\d+)\s+', text, re.M)
                 self.assertIsNotNone(region)
-                self.assertIsNotNone(symbol)
                 start, length = (int(value, 16) for value in region.groups())
-                address, size = int(symbol[1], 16), int(symbol[2])
-                self.assertGreater(size, 0)
-                self.assertGreaterEqual(address, start)
-                self.assertLessEqual(address + size, start + length)
+                for name, exact_size in (('g_stats', None), ('g_dmic_buffers', 64),
+                                         ('g_dmic_descriptors', 32)):
+                    symbol = re.search(r'^\s*' + name + r'\s+(0x[0-9a-fA-F]+)\s+Data\s+(\d+)\s+',
+                                       text, re.M)
+                    self.assertIsNotNone(symbol, name)
+                    address, size = int(symbol[1], 16), int(symbol[2])
+                    self.assertGreater(size, 0)
+                    self.assertGreaterEqual(address, start)
+                    self.assertLessEqual(address + size, start + length)
+                    if exact_size is not None:
+                        self.assertEqual(size, exact_size, name)
+                        self.assertEqual(address % 4, 0, name)
 
     def test_active_audio_has_only_the_fixed_product_handoff(self):
         paths = ('board/m55m1_audio.c', 'drivers/tlv320dac3100/tlv320dac3100.c',
@@ -82,10 +88,10 @@ class R2ScheduleTests(unittest.TestCase):
         audio_transport_status_t audio_transport_start(void) { ++starts; return AUDIO_TRANSPORT_STATUS_OK; }
         void audio_transport_wait_for_work(void) { ++waits; }
         void audio_transport_stop_safe(void) { ++stops; }
-        bool audio_transport_take_capture(int32_t pcm[16], audio_transport_capture_timing_t *t) {
+        bool audio_transport_take_capture(int16_t pcm[16], audio_transport_capture_timing_t *t) {
             if (!available) { return false; } available = false;
             memset(pcm, 0, 16 * sizeof(*pcm));
-            pcm[0] = -8388608; pcm[1] = 8388607; pcm[2] = -7680000;
+            pcm[0] = INT16_MIN; pcm[1] = INT16_MAX; pcm[2] = -30000;
             *t = (audio_transport_capture_timing_t){sequence, 0}; return true;
         }
         bool audio_transport_capture_pending(void) { return false; }
@@ -97,9 +103,9 @@ class R2ScheduleTests(unittest.TestCase):
         }
         bool deepfir_inference_init(void) { return true; }
         void deepfir_inference_reset(void) { ++resets; }
-        bool deepfir_inference_process_pcm24(const int32_t *in, int16_t *out, uint32_t n) {
+        bool deepfir_inference_process(const int16_t *in, int16_t *out, uint32_t n) {
             assert((const void *)in != (const void *)out && n == 16);
-            assert(in[0] == -8388608 && in[1] == 8388607);
+            assert(in[0] == INT16_MIN && in[1] == INT16_MAX);
             ++invokes; now += duration;
             memset(out, 0, 32); return invoke_ok;
         }
@@ -134,7 +140,7 @@ class R2ScheduleTests(unittest.TestCase):
             assert(stats.model_faults == 1 && stats.transport_faults == 3);
             assert(stats.restarts == 7 && stats.restart_failures == 1);
             assert(stats.input_samples == 96 && stats.input_clip_samples == 12);
-            assert(stats.input_peak == 8388608);
+            assert(stats.input_peak == 32768);
             restart_ok = true;
             assert(audio_pipeline_init() && audio_pipeline_start());
             const unsigned prior_stops = stops, prior_invokes = invokes, prior_submits = submits;
@@ -147,7 +153,7 @@ class R2ScheduleTests(unittest.TestCase):
             assert(stats.capture_sample_position == 60004ULL * 16);
             assert(stats.input_samples == 96ULL + 60005ULL * 16);
             assert(stats.input_clip_samples == 12ULL + 60005ULL * 2);
-            assert(stats.input_peak == 8388608);
+            assert(stats.input_peak == 32768);
             return 0;
         }
         '''

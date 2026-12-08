@@ -1,7 +1,6 @@
 """Host behavior and build isolation for the custom-PCB product capture."""
 
 from pathlib import Path
-import json
 import subprocess
 import tempfile
 import textwrap
@@ -15,9 +14,9 @@ class CustomCaptureTests(unittest.TestCase):
     def test_product_capture_start_preserves_custom_pins_and_order(self):
         board = (ROOT / "board/m55m1_audio.c").read_text()
         clock_config = board[board.index("#define M55M1_AUDIO_CORE_HZ"):
-                             board.index("/* TLV320DAC3100")]
+                             board.index("\n#if M55M1_ENABLE_DAC_I2S_OUTPUT\n#define M55M1_AUDIO_I2C_SDA")]
         start = board[board.index("bool m55m1_audio_dmic_prepare("):
-                      board.index("void m55m1_audio_dmic_stop(")]
+                      board.index("bool m55m1_audio_dmic_take_block(")]
         harness = textwrap.dedent(r'''
             #include <assert.h>
             #include <stdbool.h>
@@ -25,8 +24,6 @@ class CustomCaptureTests(unittest.TestCase):
             #include <stdlib.h>
             #define TEST_WARMUP 0
             #define M55M1_AUDIO_PROFILE_16KHZ 0
-            #define M55M1_AUDIO_LPPDMA_CH 0
-            #define M55M1_AUDIO_MAX_SAMPLES_PER_BLOCK 16U
             #define CLK_SRCCTL_HXTEN_Msk 1
             #define CLK_STATUS_HXTSTB_Msk 1
             #define CLK_STATUS_APLL1STB_Msk 128
@@ -39,8 +36,12 @@ class CustomCaptureTests(unittest.TestCase):
             #define CLK_DMICSEL_DMIC0SEL_APLL1_DIV2 1
             #define CLK_DMICDIV_DMIC0DIV(n) ((n) - 1)
             #define SYS_DMIC0RST 7
-            #define DMIC_FIFOWIDTH_24 1
-            #define DMIC_CTL_CHEN2_Msk 4
+            #define DMIC_FIFOWIDTH_16 0u
+            #define DMIC_FIFOWIDTH_24 (1u << 31)
+            #define DMIC_CTL_CHEN2_Msk 4u
+            #define DMIC_CTL_CH01HPFEN_Msk (1u << 20)
+            #define DMIC_CTL_CH23HPFEN_Msk (1u << 21)
+            #define HPF_BITS (DMIC_CTL_CH01HPFEN_Msk | DMIC_CTL_CH23HPFEN_Msk)
             #define DMIC_CTL_SWRST_Msk (1u << 24)
             #define DMIC_DIV_DMCLKDIV_Pos 8
             #define DMIC_DIV_DMCLKDIV_Msk (0x3fu << DMIC_DIV_DMCLKDIV_Pos)
@@ -52,7 +53,11 @@ class CustomCaptureTests(unittest.TestCase):
             #define LPPDMA_INT_TRANS_DONE 1
             #define LPPDMA_IRQn 8
             typedef int m55m1_audio_profile_t;
-            typedef struct { uint16_t samples_per_block; } m55m1_audio_dmic_state_t;
+            typedef struct {
+                uint16_t samples_per_block;
+                bool block_ready;
+                unsigned active_slot, completed_slot, last_completed_cycle;
+            } m55m1_audio_dmic_state_t;
             static m55m1_audio_dmic_state_t g_dmic_state;
             static unsigned g_dmic_descriptors[2];
             static bool g_clock_snapshot_valid = true;
@@ -78,13 +83,14 @@ class CustomCaptureTests(unittest.TestCase):
             #define SET_DMIC1_DAT_PA2() (pins |= 2)
             #define SET_DMIC1_CLK_PB2() (pins |= 4)
             #define SET_DMIC1_DAT_PB3() (pins |= 8)
-            #define DMIC_SetFIFOWidth(d, width) assert((d) == DMIC0 && (width) == 1)
+            #define DMIC_SetFIFOWidth(d, width) \
+                ((d)->CTL = ((d)->CTL & ~DMIC_FIFOWIDTH_24) | (width))
             #define DMIC_SetDSPGainVolume(d, ch, gain) \
-                assert((d) == DMIC0 && (ch) == 4 && (gain) == M55M1_DMIC_GAIN_DB)
+                assert((d) == DMIC0 && (ch) == 4 && (gain) == 36)
             #define DMIC_SET_DOWNSAMPLE(d, osr) do { \
                 assert((d) == DMIC0 && (osr) == 1); (d)->DIV = 1u << 24; \
             } while (0)
-            #define DMIC_SET_LATCHEDGE_CH23(d, edge) assert((d) == DMIC0 && (edge) == 512)
+            #define DMIC_SET_LATCHEDGE_CH23(d, edge) ((d)->CTL |= (edge))
             #define DMIC_IS_FIFOEMPTY(d) ((d)->empty)
             #define DMIC_Close(d) ((void)(d), channel = false, closed = true)
             static uint32_t m55m1_audio_profile_sample_rate_hz(int p) {
@@ -100,6 +106,7 @@ class CustomCaptureTests(unittest.TestCase):
             static void DMIC_Open(void *d) {
                 assert(d == DMIC0 && resets == (TEST_WARMUP ? 1u : 0u));
                 assert(pins == 3u);
+                dmic_regs.CTL |= HPF_BITS | DMIC_FIFOWIDTH_24;
             }
             static uint32_t DMIC_SetSampleRate(void *d, unsigned fs) {
                 assert(d == DMIC0 && fs == 16000 && !g_clock_snapshot_valid);
@@ -125,7 +132,7 @@ class CustomCaptureTests(unittest.TestCase):
                 ++dsp_resets;
                 dmic_regs.CTL = scenario == 2 ? DMIC_CTL_SWRST_Msk : 0;
             }
-            static void DMIC_EnableChMsk(void *d, unsigned mask) {
+            void DMIC_EnableChMsk(void *d, unsigned mask) {
                 assert(d == DMIC0 && mask == 4);
                 if (dma_open) {
                     assert(irq && descriptors == 2 && requests);
@@ -134,6 +141,7 @@ class CustomCaptureTests(unittest.TestCase):
                 } else {
                     assert(dsp_resets == 0 && dma_open && irq && descriptors == 2);
                 }
+                dmic_regs.CTL |= HPF_BITS | mask;
                 channel = true;
             }
             void m55m1_timebase_delay_us(unsigned us) {
@@ -158,7 +166,15 @@ class CustomCaptureTests(unittest.TestCase):
                 assert(clears == (TEST_WARMUP ? 3u : 1u));
                 requests = true;
             }
-            #define DMIC_DisableChMsk(d, mask) ((void)(d), (void)(mask), channel = false)
+            #define DMIC_DisableChMsk(d, mask) ((d)->CTL &= ~(mask), channel = false)
+            #define DMIC_DISABLE_LPPDMA(d) ((void)(d), requests = false)
+            #define LPPDMA_DisableInt(d, ch, mode) ((void)(d), (void)(ch), (void)(mode))
+            #define NVIC_DisableIRQ(n) ((void)(n), irq = false)
+            #define NVIC_ClearPendingIRQ(n) ((void)(n))
+            #define LPPDMA_Close(d) ((void)(d), dma_open = false)
+            #define __get_PRIMASK() 0u
+            #define __disable_irq() ((void)0)
+            #define __set_PRIMASK(value) ((void)(value))
             #define LPPDMA_CLR_TD_FLAG(d, mask) ((void)(d), (void)(mask))
             #define LPPDMA_CLR_ABORT_FLAG(d, mask) ((void)(d), (void)(mask))
             #define __DMB() ((void)0)
@@ -169,10 +185,23 @@ class CustomCaptureTests(unittest.TestCase):
                 assert(M55M1_AUDIO_AUDIO_APLL_HZ == 73728000u);
                 assert(argc == 2); scenario = (unsigned)atoi(argv[1]);
                 g_clock_snapshot_valid = scenario != 6;
-                bool ok = m55m1_audio_dmic_start(scenario == 5 ? 99 : 0);
+                bool ok = m55m1_audio_dmic_prepare(scenario == 5 ? 99 : 0);
+                if (ok) {
+                    assert((dmic_regs.CTL & (HPF_BITS | DMIC_FIFOWIDTH_24)) == 0);
+                    assert(!requests && !(dmic_regs.CTL & DMIC_CTL_CHEN2_Msk));
+                    m55m1_audio_dmic_enable();
+                }
                 assert(!unlocked);
                 if (scenario == 0 || (!TEST_WARMUP && scenario < 4) || scenario == 6) {
                     assert(ok && requests && !closed);
+                    assert(dmic_regs.CTL == (512u | DMIC_CTL_CHEN2_Msk));
+                    m55m1_audio_dmic_stop();
+                    assert(!requests && !dma_open && !irq);
+                    assert(!(dmic_regs.CTL & DMIC_CTL_CHEN2_Msk));
+                    closed = false;
+                    clears = descriptors = 0;
+                    assert(m55m1_audio_dmic_start(0));
+                    assert(dmic_regs.CTL == (512u | DMIC_CTL_CHEN2_Msk));
                     assert(waited == (TEST_WARMUP ? 10000u : 0u));
                 } else {
                     assert(!ok && !requests && !dma_open && !irq && !channel);
@@ -187,7 +216,7 @@ class CustomCaptureTests(unittest.TestCase):
             source.write_text(harness)
             compiled = subprocess.run([
                 "gcc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                "-Wno-pointer-to-int-cast", "-DM55M1_DMIC_GAIN_DB=30",
+                "-Wno-pointer-to-int-cast", "-DM55M1_DMIC_GAIN_DB=36",
                 str(source), "-o", str(binary),
             ], capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
