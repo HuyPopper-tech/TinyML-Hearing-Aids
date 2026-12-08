@@ -8,9 +8,10 @@ rising-edge latch. A nominal 2.048 MHz PDM clock and OSR 128 yield mono
 non-cacheable slots. Foreground copies the signed PCM16 block after DMA
 completion and normalizes by 32768 in the DeepFIR adapter.
 
-CMake fixes DMIC gain at +36 dB. The board clears both DMIC HPF enable bits
-after peripheral initialization and when enabling capture, including after
-recovery. The [SWD clipping guide](../DMIC_CLIPPING_SWD.md) documents
+CMake fixes DMIC gain at +36 dB. The board keeps the hardware DMIC HPF enabled via
+BSP `DMIC_Open()`/`DMIC_EnableChMsk()` (`CH01HPFEN=1`, `CH23HPFEN=1`; M55M1 TRM
+Rev 1.02 marks `DMIC_DIV[31:27]` Reserved) to strip MP34DT05 DC offset before
+DeepFIR, including after recovery. The [SWD clipping guide](../DMIC_CLIPPING_SWD.md) documents
 gain/format checks and endpoint counts. The [R2 integration record](../r2_custom_integration.md)
 describes block ownership and recovery.
 

@@ -1,7 +1,7 @@
 # Tích hợp DeepFIR R2 trên custom M55M1 — 2026-11-08
 
-Current capture uses mono PCM16 at 16 kHz, fixed DMIC gain +36 dB and both
-DMIC HPF groups disabled. Product and PCM16 replay use `pcm/32768` before the
+Current capture uses mono PCM16 at 16 kHz, fixed DMIC gain +36 dB and hardware
+DMIC HPF enabled (BSP default). Product and PCM16 replay use `pcm/32768` before the
 shared frontend and FIR. Frontend ring storage preserves the causal frame.
 Normal Release retains deadline/SWD statistics with stage timing gated off.
 See the [current SWD guide](DMIC_CLIPPING_SWD.md) and the

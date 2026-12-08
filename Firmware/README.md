@@ -14,7 +14,7 @@ The hardware design is in the sibling [Hardware directory](../Hardware/README.md
 | Inference | TensorFlow Lite Micro with Ethos-U55 runtime |
 | Sampling | Mono, 16 kHz |
 | Processing hop | 16 samples, corresponding to a 1 ms interval |
-| Input | DMIC +36 dB, both HPF groups disabled, FIFO16/LPPDMA16 |
+| Input | DMIC +36 dB, hardware HPF enabled (BSP default), FIFO16/LPPDMA16 |
 | Output | PCM16 through I2S1 DMA to TLV320DAC3100 |
 | Model placement | SRAM enabled by the standard build scripts |
 | Scheduling | Bare-metal event loop, DMA-driven capture and playback |
@@ -60,7 +60,6 @@ Firmware/
 ├── tests/               Host, architecture, numeric, and configuration checks
 ├── tools/               OpenOCD installation, model import, replay, and diagnostics
 ├── docs/                Engineering guides and verification records
-├── agent_docs/          Project context and development history
 ├── CMakeLists.txt       Firmware build definition
 ├── CMakePresets.json    Debug and Release CMake presets
 ├── build.bat            Windows build entry point

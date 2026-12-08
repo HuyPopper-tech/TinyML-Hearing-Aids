@@ -13,7 +13,7 @@ Release retains optimization and typed debug information for the audio pipeline
 in its AXF. For the current PCM16 configuration use the AXF matching the flashed
 BIN, and record both SHA-256 values. With DMIC capture running, inspect DMIC0
 in the peripheral register view. Expect CH2 enabled, `FIFOWIDTH=0`,
-`CH01HPFEN=0`, `CH23HPFEN=0` and CH2 gain field encoding +36 dB
+`CH01HPFEN=1`, `CH23HPFEN=1` and CH2 gain field encoding +36 dB
 (`GAINCTL1` low volume field `0xAE00` in bits 15:7 of the register).
 Repeat the register check after a stream restart.
 

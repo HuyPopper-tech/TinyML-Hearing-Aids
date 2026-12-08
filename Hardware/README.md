@@ -60,7 +60,7 @@ The MCU sheet contains the M55M1R2LJAE, a 24 MHz crystal, local supply decouplin
 
 ### Microphone and audio output
 
-The MP34DT05TR-A feeds the M55M1 DMIC interface. The firmware captures and decimates the microphone stream into signed PCM24 samples at 16 kHz.
+The MP34DT05TR-A feeds the M55M1 DMIC interface. The firmware captures and decimates the microphone stream into signed PCM16 samples at 16 kHz.
 
 The TLV320DAC3100 receives I2S data and is configured over I2C0. Its output circuit connects to the audio jack. The current firmware processes a mono stream and renders PCM16 samples. Output routing and volume are set by the DAC driver.
 

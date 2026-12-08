@@ -43,7 +43,7 @@ PCM payload takes about 5.6 seconds to send.
 The receiver validates the packet header and CRC before writing:
 
 - `input.wav`: The signed DMIC samples supplied to DeepFIR. The current image
-  captures at +36 dB with both DMIC HPF groups disabled.
+  captures at +36 dB with hardware DMIC HPF enabled (BSP default).
 - `fir_output.wav`: PCM16 after DeepFIR/FIR and before DAC playback.
 - `report.json`: gain, clipping and sequence-gap counts, RMS levels, output to
   input RMS ratio, correlation, and sample differences.

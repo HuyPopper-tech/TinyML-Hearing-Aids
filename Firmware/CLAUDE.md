@@ -1,89 +1,57 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance for working in `Firmware/`. Follow repository policy in `AGENTS.md` and code formatting rules in `.clang-format`.
 
-## Project
+## Project Overview
 
-Bare-metal firmware for TinyML hearing aids on Nuvoton NuMaker-GestureAI-M55M1 (`M55M1R2LJAE`, Cortex-M55). Build uses CMake, Ninja, and Arm Compiler 6 (`armclang`); supported host systems are Linux and Windows. Firmware runs secure-only with TrustZone disabled.
+Bare-metal TinyML hearing-aid firmware targeting Nuvoton M55M1 (`M55M1R2LJAE`, Cortex-M55 + Ethos-U55 NPU). The build system uses CMake, Ninja, and Arm Compiler for Embedded 6 (`armclang`). Firmware executes secure-only with TrustZone disabled.
 
-## Commands
+## Common Commands
 
-Run commands from `Firmware/`.
+Run commands from `Firmware/` (on Windows PowerShell, use `.\build.bat`; on POSIX, `./build.sh`):
 
-```bash
-# Configure active profile; updates Firmware/compile_commands.json for clangd.
-./build.sh debug config
-./build.sh release config
+```powershell
+# Configure active profile and refresh Firmware/compile_commands.json for clangd.
+.\build.bat debug config
+.\build.bat release config
 
-# Configure and build firmware.
-./build.sh debug build
-./build.sh release build
+# Configure and build AXF/BIN artifacts (build-debug/ or build/).
+.\build.bat debug build
+.\build.bat release build
 
-# Build an already configured profile, or delete/reconfigure/rebuild it.
-./build.sh debug only
-./build.sh release clean
+# Rebuild configured profile or clean/reconfigure.
+.\build.bat debug only
+.\build.bat release clean
 
-# Run all repository checks.
+# Run host unit/contract tests and MVE disassembly check.
 python -m unittest discover -s tests -v
+python tools/verify_mve_disassembly.py build/M55M1_GestureAI.axf
 git diff --check
-
-# Run one test module or one test.
-python -m unittest discover -s tests -p 'test_erb_gru_architecture.py' -v
-PYTHONPATH=tests python -m unittest test_erb_gru_architecture.ErbGruArchitectureTests.test_app_depends_only_on_the_audio_pipeline_service -v
-
-# Regenerate immutable ERB-GRU deployment output; requires TensorFlow 2.20.
-python tools/generate_erb_gru_assets.py \
-  --package models/erb_gru/packages/w4_erb-gru_deployment_v2_seed20260730 \
-  --output models/erb_gru/generated
-
-# Check generated output without writing.
-python tools/generate_erb_gru_assets.py \
-  --package models/erb_gru/packages/w4_erb-gru_deployment_v2_seed20260730 \
-  --output models/erb_gru/generated --check
 ```
 
-Firmware build prerequisites: CMake >= 3.20, Ninja, Arm Compiler 6 tools (`armclang`, `armasm`, `armlink`, `armar`, `fromelf`), and active Arm license. Host-parity/diagnostic tests may skip when `g++` or TensorFlow 2.20 is absent. No CTest, lint target, or formatter target exists.
-
-After profile switch, restart clangd. `.clangd` removes Armclang-only flags for editor parsing.
+Build prerequisites: CMake 3.20+, Ninja, Python 3, licensed Arm Compiler 6 (`armclang`, `armasm`, `armlink`, `armar`, `fromelf`), and host C/C++ compilers (`gcc`/`g++`) for host-executed tests under `tests/`. Restart `clangd` after switching build profiles.
 
 ## Architecture
 
-Dependency direction is strict:
+Strict layer dependency direction:
 
 ```text
 app -> services -> drivers -> board -> libs
 ```
 
-`common/` stays portable and dependency-free. `models/` holds generated/read-only TinyML artifacts; only `services/erb_gru` consumes them.
+- `common/`: portable, dependency-free fixed-capacity utilities (`fixed_byte_ring`, `sha256`, `wrapping_counter`, trace structs).
+- `models/deepfir/`: immutable deployed DeepFIR R2 quantized model artifacts, headers, and `DSP_CONTRACT.md` (consumed exclusively by `services/deepfir/`).
+- `app/`: minimal foreground entry (`main.c` initializes and runs `audio_pipeline_poll()` with idle gating).
+- `services/audio_pipeline/`: non-reentrant foreground 16 kHz / 1 ms (16-sample) hop orchestrator enforcing the < 1 ms capture-to-publish deadline, fault restart recovery, and optional diagnostic telemetry/release probes.
+- `services/deepfir/`: R2 DeepFIR streaming service: 256-point Hamming STFT compressed feature extraction (`|X|^0.3`, `(P+1e-16)^-0.35`), static TFLM/Ethos-U55 interpreter & arena validation, Q31 recurrent state feedback, Hermitian IDFT128 + roll-64 + tapered FIR synthesis, 16-sample Hann crossfade FIR, and PCM16 rendering with Helium MVE acceleration.
+- `drivers/`: service-safe runtime adapters (`audio_transport/`, `tlv320dac3100/`, `ethosu_runtime/` + `ethosu_tflm_bridge.cpp`, `debug_uart_tx/`).
+- `board/`: M55M1 clock setup (220 MHz APLL0 core, 73.728405 MHz APLL1 audio), DMIC1 (`PA1`/`PA2`, signed PCM16, +36 dB gain, hardware HPF enabled, OSR128, rising-edge latch) on LPPDMA0, optional I2S1/PDMA0/I2C0 codec pins (`PA4`/`PA5`), UART2 (`PC4`/`PC5`), SysTick-on-ACLK/2 timebase, stack high-water monitor, shallow CPU Idle (`WFI`), and Ethos-U55 board binding.
+- `libs/`: vendored Nuvoton BSP, CMSIS, CMSIS-DSP/NN, and TFLM sources. Obtain explicit approval before modifying `libs/`.
 
-- `app/` composes boot and bare-metal foreground loop. `main.c` initializes/starts audio pipeline, then calls `audio_pipeline_poll()`.
-- `services/audio_pipeline/` owns non-reentrant foreground audio flow: dequeue DMIC block, enhance it, submit to DAC, optionally emit diagnostics/telemetry.
-- `services/erb_gru/` implements 16 kHz, 10 ms (160-sample) ERB-GRU enhancement. Audio enhancer performs FFT/features/state/gain/WOLA; inference owns static TFLM/Ethos-U55 setup, model contract validation, and 10 ms deadline.
-- `drivers/` exposes service-safe component APIs. `audio_transport/` combines board audio bindings with TLV320 DAC driver.
-- `board/` owns board pinmux, clocks, DMA, cache-safe buffers, IRQs, I2C recovery, and Ethos-U55 bindings. Keep ISRs limited to acknowledge hardware, descriptor/buffer ownership, and event publication.
-- `libs/` is vendored Nuvoton BSP, CMSIS, CMSIS-DSP/NN, RTX, and TFLM dependencies. Do not modify it unless user explicitly requests it.
+Audio flow: `DMIC1 + LPPDMA0 -> audio_transport -> deepfir STFT/features -> Ethos-U55 R2 model -> IDFT128/crossfade FIR/PCM16 -> optional I2S1 + PDMA0 -> TLV320DAC3100`.
 
-Audio path: `DMIC DMA -> static buffer queue -> DSP -> inference adapter -> post-process -> I2S DMA -> DAC`.
+## Realtime & Coding Conventions
 
-Realtime rules: after audio starts, use static/fixed-capacity memory. ISRs must not block, allocate, log, parse BLE, run DSP/inference, write flash, or lock mutexes. Audio takes priority over BLE, telemetry, logging, and persistence.
-
-Settings lifecycle is fixed: `pending -> active at audio-frame boundary -> explicit commit -> deferred NVM write`. Validate before pending; audio reads active settings only.
-
-## Build Configuration
-
-`CMakeLists.txt` builds `M55M1_GestureAI.axf`, pulls TFLM through `cmake/tensorflow_lite_micro.cmake`, and controls optional CMSIS libraries. Defaults currently enable DSP, CMSIS-NN, TFLM, and ERB-GRU; RTX and NPU self-test are off. ERB-GRU and NPU self-test cannot both own Ethos-U55 IRQ.
-
-Use `CMakeLists.txt` as authority for current defaults; README's CMSIS-NN default is stale.
-
-Diagnostics, golden scenarios, and fault injection are build options. Production Release rejects golden data and fault injection unless diagnostics constraints are met.
-
-## Boundaries and Conventions
-
-- Do not commit generated build directories, `compile_commands.json`, caches, IDE files, or unrelated user changes. Preserve dirty worktree content.
-- `models/erb_gru/packages/` is deployment source package; `models/erb_gru/generated/` is generated/read-only output. Regenerate, never hand-edit generated model contracts/vectors/data.
-- Public interfaces must not leak board or vendor dependencies upward. Architecture tests enforce layer rules.
-- Do not add generic project HAL wrappers around Nuvoton StdDriver APIs; add interfaces only for real substitution or test seams.
-- New project-owned C/C++ code: four spaces, K&R braces, `snake_case`, `_t` typedefs, module-prefixed uppercase macros, `#pragma once`, and `extern "C"` guards on public C headers. Include order: C standard library, project headers, vendor headers.
-- New `.c`/`.h` files begin with purpose, author, and date header. Document non-trivial public functions plus realtime/concurrency behavior.
-- Remain bare metal. Do not add CMSIS-RTOS2, OTA, bootloader/image staging, or rollback behavior without separately approved design.
-- Preserve SWD recovery (`SWDIO`, `SWCLK`, `nRESET`, `GND`, `VREF/3V3`); do not repurpose PF0/PF1 or change recovery behavior without explicit tested procedure.
+- Keep realtime audio buffers fixed-capacity and non-cacheable where accessed by PDMA/LPPDMA (`NVT_NONCACHEABLE`); maintain D-cache clean/invalidate boundaries around Ethos-U55 SRAM buffers.
+- Keep ISRs bounded to flag clearing, cycle timestamping, descriptor/slot ownership updates, and `__DSB()` ordering — never log, allocate, wait on I2C, or run DSP/inference in ISRs.
+- Follow `.clang-format` and `AGENTS.md`: LLVM 4-space indentation, attached braces, 100-column max line width, always brace control statements, `snake_case` functions/variables, `snake_case_t` typedefs, module-prefixed uppercase macros, `#pragma once` + `extern "C"` guards on public C headers, Doxygen `@file`/`@brief`/`@author`/`@date` blocks, and preserve SWD recovery access.
