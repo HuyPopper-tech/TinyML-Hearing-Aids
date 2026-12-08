@@ -1,96 +1,108 @@
 # TinyML Hearing Aids
 
-An embedded speech-enhancement research prototype combining a custom Nuvoton M55M1 PCB with on-device DeepFIR R2 inference. The project brings together the electronics, real-time audio firmware, deployed model artifacts, and engineering evidence used to develop the hearing-aid prototype.
+An embedded speech-enhancement research prototype combining a custom Nuvoton `M55M1R2LJAE` PCB with on-device DeepFIR R2 neural inference. The repository contains the complete KiCad hardware design, bare-metal real-time audio firmware, quantized model artifacts, build/debug tooling, and verification records.
 
-The audio pipeline captures a digital microphone, conditions the input, predicts adaptive FIR parameters with a quantized neural controller, and plays the filtered waveform through a headphone DAC.
+The real-time audio pipeline captures a digital PDM microphone, normalizes 16 kHz / 16-sample hops, predicts adaptive FIR gain/phase spectra with a quantized neural controller accelerated on the Arm Ethos-U55 NPU, reconstructs and crossfades a 128-tap FIR filter on Cortex-M55 Helium MVE, and streams enhanced PCM16 audio to a headphone DAC.
 
-## Repository layout
+## Repository Layout
 
 ```text
 TinyML-Hearing-Aids/
-├── Firmware/       Embedded application, model, build tools, tests, and documentation
-├── Hardware/       KiCad schematics, PCB, BOMs, datasheets, and manufacturing exports
-└── README.md       Project overview and entry points
+├── Firmware/                   Bare-metal M55M1 firmware, DeepFIR R2 model, tools, tests, and docs
+│   ├── app/                    Boot composition and foreground superloop
+│   ├── services/               Real-time audio pipeline & DeepFIR inference/DSP service
+│   ├── drivers/                Audio transport, TLV320DAC3100 codec, Ethos-U55 runtime, debug UART
+│   ├── board/                  M55M1 clocks, pins, DMA, power gating, timebase, stack monitor
+│   ├── common/                 Dependency-free ring, SHA-256, wrapping counter, trace types
+│   ├── models/deepfir/         Immutable deployed R2 model artifacts and DSP contract
+│   ├── cmake/                  Arm Compiler 6 toolchain, scatter linker layout, TFLM/model CMake
+│   ├── tools/                  OpenOCD setup/recovery, model import, compiled replay, UART capture
+│   ├── tests/                  Python unittest suite (contracts, numerics, mocked drivers)
+│   └── docs/                   Architecture contract, coding conventions, datasheets, module docs
+├── Hardware/                   KiCad 9 schematics, 4-layer PCB, BOMs, datasheets, fabrication files
+└── README.md                   Project overview and navigation
 ```
 
-Local Git, editor, and agent metadata may also appear as hidden files or directories.
+## Documentation Map
 
-| Area | Start here |
+| Topic | Start Here |
 | --- | --- |
-| Firmware development | [Firmware README](Firmware/README.md) |
-| Electronics and PCB | [Hardware README](Hardware/README.md) |
-| Editable hardware project | [NuGestureAI KiCad project](Hardware/NuGestureAI.kicad_pro) |
-| Schematic reference | [Schematic PDF](Hardware/NuGestureAI.pdf) |
-| Audio gain configuration | [Build-time gain guide](Firmware/docs/AUDIO_GAIN_CONFIGURATION.md) |
-| Programming and recovery | [Nuvoton OpenOCD guide](Firmware/docs/M55M1_OPENOCD_DEBUG.md) |
+| Firmware Overview & Build Guide | [Firmware README](Firmware/README.md) |
+| Hardware Schematics, PCB & BOM | [Hardware README](Hardware/README.md) |
+| Normative Firmware Architecture Contract | [Architecture Contract](Firmware/docs/architecture_contract.md) |
+| Project C/C++ Coding Conventions | [C/C++ Style Guide](Firmware/docs/c_style_guide.md) |
+| Module Reference Documentation | [App](Firmware/docs/modules/app.md) · [Audio Pipeline](Firmware/docs/modules/audio_pipeline.md) · [DeepFIR](Firmware/docs/modules/deepfir.md) · [Audio Transport](Firmware/docs/modules/audio_transport.md) · [TLV320DAC3100](Firmware/docs/modules/tlv320dac3100.md) · [Ethos-U Runtime](Firmware/docs/modules/ethosu_runtime.md) · [Debug UART](Firmware/docs/modules/debug_uart_tx.md) · [Board](Firmware/docs/modules/board.md) · [Common](Firmware/docs/modules/common.md) · [Models & Tools](Firmware/docs/modules/models_and_tools.md) |
+| Component Datasheets & Reference Manuals | [Firmware Datasheets](Firmware/docs/datasheets/) · [Hardware Datasheets](Hardware/datasheets/) |
+| DeepFIR R2 Mathematical & ABI Contract | [R2 DSP Contract](Firmware/models/deepfir/DSP_CONTRACT.md) |
+| OpenOCD Programming, Debugging & Recovery | [OpenOCD Tooling Guide](Firmware/tools/openocd/README.md) |
+| Verification Records & Evidence | [Pipeline Verification Record](Firmware/docs/verification/2026-11-14-pipeline-cleanup.md) · [Continuous Product Verification](Firmware/docs/verification/2026-11-09-continuous-product/README.md) |
 
-## System overview
+## System Overview
 
 ```text
-MP34DT05 digital microphone
-    │ PDM
+MP34DT05TR-A digital PDM microphone (2.048 MHz PDM clock)
+    │ PDM stream (L/R tied low, rising-edge latch)
     ▼
-M55M1 DMIC (+36 dB, HPF off), FIFO16 and DMA16
-    │ signed PCM16 at 16 kHz
+M55M1 DMIC0 CH2 (+36 dB digital gain, hardware HPF enabled, OSR=128, FIFO16) + LPPDMA0 ch0
+    │ signed PCM16 at 16 kHz (16-sample / 1 ms hop)
     ▼
-PCM16 normalization by 32768
-    ├──► Causal spectral features ──► DeepFIR R2 controller on Ethos-U55
-    │                                      │ gain / phase
-    │                                      ▼
-    └──────────────────────────────► FIR reconstruction and filtering
-                                           │ PCM16
-                                           ▼
-                                  I2S1 DMA → TLV320DAC3100 → Headphones
+PCM16 normalization by 32768 (Cortex-M55 Helium MVE)
+    ├──► Causal 256-pt Hamming STFT + Complex3 features ──► DeepFIR R2 on Ethos-U55 + Q31 state carry
+    │                                                              │ gain[65] / phase[65]
+    │                                                              ▼
+    └──────────────────────────────────────────────────────► IDFT128 + roll64 + taper + 128-tap Hann crossfade FIR
+                                                                   │ PCM16
+                                                                   ▼
+                                                          I2S1 TX + PDMA0 ch0 ──► TLV320DAC3100 ──► 3.5 mm Headphones
 ```
 
-| Element | Current implementation |
+| Subsystem | Implementation |
 | --- | --- |
-| Main processor | Nuvoton M55M1R2LJAE, Arm Cortex-M55 |
-| Neural acceleration | Ethos-U55 through TensorFlow Lite Micro |
-| CPU DSP acceleration | Cortex-M55 Helium/MVE and CMSIS-DSP |
-| Microphone | ST MP34DT05TR-A digital PDM microphone |
-| Audio output | TI TLV320DAC3100 DAC and 3.5 mm audio connector |
-| Processing format | Mono, 16,000 samples/s, 16-sample hops |
-| Capture / playback | Signed PCM16 capture and playback |
-| Scheduling | Bare-metal foreground loop with DMA and bounded interrupt work |
-| Hardware design | KiCad 9 project with four copper layers |
+| Main Processor | Nuvoton `M55M1R2LJAE` (Arm Cortex-M55 @ 220 MHz `APLL0`, TrustZone disabled / secure-only) |
+| Neural Accelerator | Arm Ethos-U55 through TensorFlow Lite Micro (`ethosu_runtime` + `ethosu_tflm_bridge`) |
+| CPU DSP Acceleration | Cortex-M55 Helium MVE (`armclang` hard-float) & CMSIS-DSP/NN |
+| Microphone | ST `MP34DT05TR-A` digital PDM microphone (`DMIC1` on `PA1`/`PA2`) |
+| Audio Output | TI `TLV320DAC3100` stereo DAC over `I2S1` (`PA8`/`PA10`/`PA11`/`PB0`) + `I2C0` (`PA4`/`PA5`) |
+| Processing Format | Mono, 16,000 samples/s, 16-sample hop (`1 ms` interval, `b+2` / `2 ms` scheduling shift) |
+| Execution Model | Bare-metal foreground event loop with non-cacheable DMA rings, bounded ISRs, and shallow `WFI` idle |
+| Hardware Design | KiCad 9 four-layer PCB ([`Hardware/NuGestureAI.kicad_pro`](Hardware/NuGestureAI.kicad_pro)) |
 
-A 16-sample hop at 16 kHz provides a 1 ms processing interval. Microphone-to-output latency also depends on buffering, filtering, and physical playback. End-to-end latency requires a separate measurement.
+A 16-sample hop at 16 kHz defines a 1 ms processing interval (`b+2` = 2 ms buffer scheduling shift). End-to-end acoustic latency also depends on FIR group delay and DAC/analog circuitry and must be measured physically on the board.
 
-## Getting started
+## Getting Started
 
-### Build the firmware
+### Build and Test the Firmware
 
-On Windows, start at the repository root with CMake, Ninja, and a licensed Arm Compiler for Embedded 6 installation available:
+On Windows (requires CMake 3.20+, Ninja, Python 3, and licensed Arm Compiler for Embedded 6):
 
 ```powershell
 cd Firmware
 .\build.bat debug build
 .\build.bat release build
+python -m unittest discover -s tests -v
+git diff --check
 ```
 
-On a POSIX host with the same compiler toolchain available:
+On POSIX hosts with the same toolchain available:
 
 ```bash
 cd Firmware
 ./build.sh debug build
 ./build.sh release build
+python3 -m unittest discover -s tests -v
 ```
 
-Build outputs are written under `Firmware/build-debug/` and `Firmware/build/`. Follow the firmware README for toolchain setup, tests, editor configuration, and model details.
+Build outputs are generated in `Firmware/build-debug/` and `Firmware/build/`. See the [Firmware README](Firmware/README.md) for toolchain setup, CMake gain options, editor configuration, and OpenOCD flashing instructions.
 
-### Open the hardware
+### Open the Hardware Project
 
-Open `Hardware/NuGestureAI.kicad_pro` in KiCad 9. Use the root schematic to navigate the five connected subsystem sheets and PCB Editor to inspect the layout. The hardware README describes the design files, interfaces, library dependencies, and saved fabrication data.
+Open [Hardware/NuGestureAI.kicad_pro](Hardware/NuGestureAI.kicad_pro) in KiCad 9 (see [Hardware/NuGestureAI.pdf](Hardware/NuGestureAI.pdf) for a quick schematic reference). Use the root schematic to navigate the five connected subsystem sheets (`MCU`, `Power_Source`, `Microphone`, `dac_i2s`, `ble-uart`). Consult the [Hardware README](Hardware/README.md) for BOMs, pin mappings, saved DRC findings, and manufacturing exports.
 
-## Development and verification
+## Architecture & Verification Status
 
-Firmware dependencies follow `app → services → drivers → board → libs`. The inference service owns access to model artifacts. The board layer owns physical peripheral bindings, and audio processing uses fixed-capacity buffers.
-
-The repository contains host tests, target build evidence, and historical board observations. Debug and Release builds completed after the repository reorganization. The complete host test run encountered a local MinGW/GCC startup failure, while the focused repository, build configuration, and linker-placement checks passed.
-
-The model integration manifest records `deployment_approved=false`. Existing timing observations and build receipts apply to their recorded configurations. Physical audio quality, acoustic latency, power consumption, and sustained operation need evaluation against the exact board revision and firmware image. See the [integration record](Firmware/docs/r2_custom_integration.md) and [pipeline verification record](Firmware/docs/verification/2026-11-14-pipeline-cleanup.md).
+- Firmware modules follow strict acyclic layering: `app -> services -> drivers -> board -> libs`. Only `services/deepfir/` accesses `models/deepfir/`, and `common/` has zero project or vendor dependencies. See the [Architecture Contract](Firmware/docs/architecture_contract.md).
+- The active model manifest ([`Firmware/models/deepfir/integration_manifest.json`](Firmware/models/deepfir/integration_manifest.json)) records `deployment_approved=false`. Host unit tests, target builds, and historical probe logs must be distinguished from physical acoustic, latency, and power validation on the target PCB revision.
 
 ## Licenses
 
-The existing firmware license is [Apache License 2.0](Firmware/LICENSE). Third-party components under `Firmware/libs/` retain their own license terms. The hardware directory currently has no separate hardware license file.
+Firmware code uses the [Apache License 2.0](Firmware/LICENSE). Third-party libraries under `Firmware/libs/` retain their respective licenses. `Hardware/` currently contains no separate hardware license file.

@@ -80,7 +80,7 @@ Before flashing or changing pins/clocks/DMA, identify affected signals and recov
 access. Current bindings include DMIC PA1/PA2, I2S1 PA8/PA10/PA11/PB0, I2C0 PA4/PA5,
 and debug UART2 PC5 TX/PC4 RX. Preserve PF0/PF1 SWD and access to
 SWDIO, SWCLK, nRESET, GND, and VREF/3V3. The documented CH549 probe lacks physical
-nRESET output. Follow the [OpenOCD guide](docs/M55M1_OPENOCD_DEBUG.md).
+nRESET output. Follow the [OpenOCD guide](tools/openocd/README.md).
 
 ### Future BLE and Settings Work
 

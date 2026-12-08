@@ -1,8 +1,8 @@
 # Project C and C++ Coding Style Guide
 
 Applies to project-owned sources in `app/`, `services/`, `drivers/`, `board/`
-and `common/`. Follow `AGENTS.md` and the Architecture Contract when a generic
-example conflicts. Exclude `libs/`, generated model artifacts, source packages,
+and `common/`. Follow [AGENTS.md](../AGENTS.md) and the
+[Architecture Contract](architecture_contract.md) when a generic example conflicts. Exclude `libs/`, generated model artifacts, source packages,
 archives and build output. Use `.clang-format` with clang-format 18.1.8.
 
 ## Files and includes

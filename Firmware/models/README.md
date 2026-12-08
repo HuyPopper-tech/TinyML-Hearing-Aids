@@ -1,12 +1,18 @@
-# Model packages
+# Model Packages
 
-The active custom-PCB product uses the R2 gain/phase controller from `models/deepfir/`. Generated model data and immutable metadata live here; executable streaming, DSP and TFLM integration live in `services/deepfir/`. The model is integrated into the continuous audio path but is not deployment-approved.
+The active custom-PCB firmware uses the DeepFIR R2 gain/phase controller from [`models/deepfir/`](deepfir/). Generated model data and immutable metadata live here; executable streaming, DSP, and TensorFlow Lite Micro (TFLM) integration live in [`services/deepfir/`](../services/deepfir/). The model is integrated into the continuous 16 kHz audio path, and `integration_manifest.json` records `deployment_approved=false`.
 
-Scripts and presets select the project-local package with Ethos-U, TFLM, CMSIS-DSP/MVE, D-cache, model SRAM and DAC/I2S enabled. Normal Release is continuous and silent.
+Build scripts and CMake presets select `models/deepfir/` with Ethos-U55, TFLM, CMSIS-DSP/Helium MVE, D-cache, SRAM model placement, and TLV320DAC3100/I2S1 output enabled. Ordinary Release builds run continuously with diagnostic UART gated off.
 
-A package must provide:
+A model package must provide:
 
-- `integration_manifest.json` with immutable artifact identity and validation status.
-- `m55m1_model_package.cmake` defining the package sources, include paths, and compile definitions.
+- [`integration_manifest.json`](deepfir/integration_manifest.json) with immutable artifact identity and validation status.
+- [`m55m1_model_package.cmake`](deepfir/m55m1_model_package.cmake) defining the package sources, include paths, and compile definitions (checked at configure time by [`cmake/model_package.cmake`](../cmake/model_package.cmake)).
 
-The source package remains alongside the active copy for provenance. Compiled replay is in scope: runner and opt-in firmware build are ready, execution is BLOCKED without a running authorized backend. Board allocation, MVE readiness, audio quality, latency, deadlines and soak remain separate gates. See [current integration record](../docs/r2_custom_integration.md).
+## Integrity & Further Reading
+
+- All files inside `deepfir/` are checksum-verified by `tests/test_r2_integration.py` against `deepfir/integration_manifest.json` and must remain unmodified unless updating via the verified import workflow (`tools/import_deepfir_r2.py`).
+- Normative DSP & ABI specification: [`deepfir/DSP_CONTRACT.md`](deepfir/DSP_CONTRACT.md)
+- Firmware architecture contract: [`docs/architecture_contract.md`](../docs/architecture_contract.md)
+- DeepFIR inference & DSP module reference: [`docs/modules/deepfir.md`](../docs/modules/deepfir.md)
+- Model packaging, CMake & host tools reference: [`docs/modules/models_and_tools.md`](../docs/modules/models_and_tools.md)
