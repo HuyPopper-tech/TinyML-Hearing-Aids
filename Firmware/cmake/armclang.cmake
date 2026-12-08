@@ -108,7 +108,6 @@ add_compile_options(
 # Use microlib for smallest code size (matches Nuvoton BSP AC6 config).
 # Add -D__MICROLIB so the CMSIS/startup code selects microlib-aware paths.
 add_compile_definitions(__MICROLIB)
-add_compile_options(-D__MICROLIB)
 
 # ---- C / C++ language standards --------------------------------------------
 add_compile_options(

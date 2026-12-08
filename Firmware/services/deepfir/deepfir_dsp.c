@@ -14,7 +14,6 @@
 #endif
 
 #if M55M1_DEEPFIR_MVE && defined(__ARM_FEATURE_MVE) && (__ARM_FEATURE_MVE & 2)
-#include "arm_math.h"
 #include <arm_mve.h>
 #define DEEPFIR_DSP_HAS_MVEF 1
 #else
@@ -98,6 +97,13 @@ __attribute__((noinline)) static int deepfir_dsp_process_mve(deepfir_dsp_state_t
                                                              const float *samples,
                                                              const float *next_taps,
                                                              float *output) {
+    /*
+     * Linearize history chronologically right before the 16 new samples:
+     *   extended[0..126]   = history[126..0] (oldest to newest)
+     *   extended[127..142] = samples[0..15]
+     * Because extended[] runs oldest->newest, evaluating sample s with tap k reads
+     * contiguous descending indices extended[127 + s - k .. 127 + s + 3 - k] in one vld1q_f32.
+     */
     float extended[DEEPFIR_DSP_TAPS - 1u + DEEPFIR_DSP_HOP];
 
     for (uint32_t index = 0u; index < DEEPFIR_DSP_TAPS - 1u; ++index) {
@@ -139,7 +145,7 @@ __attribute__((noinline)) static int deepfir_dsp_process_mve(deepfir_dsp_state_t
     memmove(state->history + DEEPFIR_DSP_HOP, state->history,
             (DEEPFIR_DSP_TAPS - DEEPFIR_DSP_HOP) * sizeof(state->history[0]));
     for (uint32_t index = 0u; index < DEEPFIR_DSP_HOP; ++index) {
-        state->history[index] = samples[DEEPFIR_DSP_HOP - 1u - index];
+        state->history[index] = extended[DEEPFIR_DSP_TAPS - 1u + DEEPFIR_DSP_HOP - 1u - index];
     }
     memcpy(state->previous_taps, state->current_taps, sizeof(state->previous_taps));
     state->sample_count += DEEPFIR_DSP_HOP;
@@ -157,6 +163,7 @@ bool deepfir_dsp_mve_ready(void) {
 
 bool deepfir_dsp_prepare_mve(void) {
 #if DEEPFIR_DSP_HAS_MVEF
+    /* Foreground-only startup states kept static (~3 KB) to stay off the 2 KB MCU stack. */
     static deepfir_dsp_state_t reference_state;
     static deepfir_dsp_state_t vector_state;
     float samples[DEEPFIR_DSP_HOP];
@@ -210,9 +217,26 @@ bool deepfir_dsp_prepare_mve(void) {
 
 int deepfir_dsp_process(deepfir_dsp_state_t *state, const float *samples, uint32_t sample_count,
                         const float *next_taps, float *output) {
+    if (!state || !samples || !next_taps || !output) {
+        return -1;
+    }
+    if (sample_count == 0u) {
+        return -2;
+    }
+    if (sample_count > (uint32_t)(SIZE_MAX / sizeof(*samples))) {
+        return -1;
+    }
+    {
+        const uintptr_t s_start = (uintptr_t)samples;
+        const uintptr_t o_start = (uintptr_t)output;
+        const size_t bytes = (size_t)sample_count * sizeof(*samples);
+        if ((o_start < s_start + bytes) && (s_start < o_start + bytes)) {
+            return -1;
+        }
+    }
 #if DEEPFIR_DSP_HAS_MVEF
-    if (g_mve_ready && state != NULL && samples != NULL && next_taps != NULL && output != NULL &&
-        sample_count == DEEPFIR_DSP_HOP && (state->sample_count % DEEPFIR_DSP_HOP) == 0u) {
+    if (g_mve_ready && sample_count == DEEPFIR_DSP_HOP &&
+        (state->sample_count % DEEPFIR_DSP_HOP) == 0u) {
         return deepfir_dsp_process_mve(state, samples, next_taps, output);
     }
 #endif
@@ -223,7 +247,10 @@ int16_t deepfir_pcm16_from_float(float value) {
     if (!isfinite(value)) {
         return 0;
     }
-    // Saturate before conversion; C integer conversion must never wrap clipped PCM.
+    /*
+     * Saturate to float extrema before adding +/-0.5f so large magnitudes never
+     * overflow (int16_t) cast (UB) and +32767.0f / -32768.0f clip before rounding.
+     */
     const float scaled = value * 32768.0f;
     if (scaled >= 32767.0f) {
         return 32767;
@@ -245,6 +272,7 @@ int deepfir_pcm16_render_hop(const float *input, int16_t *output) {
 #if DEEPFIR_DSP_HAS_MVEF
     for (uint32_t index = 0u; index < DEEPFIR_DSP_HOP; index += 4u) {
         const float32x4_t values = vld1q_f32(input + index);
+        /* IEEE-754 all-ones exponent (0x7f800000) identifies both Inf and NaN inputs. */
         const uint32x4_t exponent = vandq_u32(vreinterpretq_u32_f32(values),
                                               vdupq_n_u32(0x7f800000u));
         if (vcmpeqq_n_u32(exponent, 0x7f800000u) != 0u) {
@@ -257,6 +285,7 @@ int deepfir_pcm16_render_hop(const float *input, int16_t *output) {
                              vcmpltq_n_f32(scaled, -32768.0f));
         const float32x4_t offset = vpselq_f32(vdupq_n_f32(-0.5f), vdupq_n_f32(0.5f),
                                                vcmpltq_n_f32(scaled, 0.0f));
+        /* vstrhq_s32 stores the low 16 bits of each pre-clamped int32 lane directly. */
         vstrhq_s32(rendered + index, vcvtq_s32_f32(vaddq_f32(scaled, offset)));
     }
 #else

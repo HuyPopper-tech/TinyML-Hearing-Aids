@@ -6,6 +6,7 @@
  */
 
 #include <limits.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -37,6 +38,7 @@ static struct ethosu_driver g_ethosu_driver;
 static ethosu_runtime_state_t g_runtime_state = ETHOSU_RUNTIME_STATE_UNINITIALIZED;
 static ethosu_runtime_stats_t g_runtime_stats;
 static bool g_core_initialized;
+static bool g_fast_memory_configured;
 static uint32_t g_inference_start_cycle;
 static const uint8_t *g_immutable_memory;
 static size_t g_immutable_memory_size;
@@ -120,6 +122,14 @@ ethosu_runtime_validate_invocation(const ethosu_runtime_invocation_t *invocation
     if (invocation->base_count > ETHOSU_RUNTIME_MAX_BASE_ADDRESSES) {
         return ETHOSU_RUNTIME_INVALID_ARGUMENT;
     }
+    /*
+     * Arm's vendored ethosu_driver.c checks (num_base_addr >= FAST_MEMORY_BASE_ADDR_INDEX)
+     * with index 2 instead of (>), indexing base_addresses[2] and base_sizes[2]
+     * out-of-bounds whenever fast_memory is active and base_count == 2.
+     */
+    if (g_fast_memory_configured && (invocation->base_count == 2U)) {
+        return ETHOSU_RUNTIME_INVALID_ARGUMENT;
+    }
     if (invocation->base_count == 0U) {
         return ETHOSU_RUNTIME_OK;
     }
@@ -128,7 +138,7 @@ ethosu_runtime_validate_invocation(const ethosu_runtime_invocation_t *invocation
     }
 
     for (index = 0U; index < invocation->base_count; ++index) {
-        if (invocation->base_addresses[index] == 0U) {
+        if ((invocation->base_addresses[index] == 0U) || (invocation->base_sizes[index] == 0U)) {
             return ETHOSU_RUNTIME_INVALID_ARGUMENT;
         }
         if ((invocation->base_addresses[index] % ETHOSU_RUNTIME_ALIGNMENT) != 0U) {
@@ -199,6 +209,8 @@ int ethosu_mutex_unlock(void *mutex) {
     if (value == NULL) {
         return -1;
     }
+    /* Ensure protected stores commit before releasing lock visibility. */
+    __DMB();
     value->locked = 0U;
     __SEV();
     return 0;
@@ -219,7 +231,10 @@ void *ethosu_semaphore_create(void) {
 }
 
 void ethosu_semaphore_destroy(void *semaphore) {
-    if (semaphore == &g_driver_semaphore) {
+    if (semaphore == &g_global_semaphore) {
+        g_global_semaphore.count = 0U;
+        g_global_semaphore_created = false;
+    } else if (semaphore == &g_driver_semaphore) {
         g_driver_semaphore.count = 0U;
         g_driver_semaphore_created = false;
     }
@@ -386,6 +401,7 @@ ethosu_runtime_status_t ethosu_runtime_init(const ethosu_runtime_config_t *confi
                          config->secure_enable ? 1U : 0U, config->privilege_enable ? 1U : 0U);
     if (result != ETHOSU_SUCCESS) {
         m55m1_ethosu_board_disable_irq();
+        g_fast_memory_configured = false;
         g_immutable_memory = NULL;
         g_immutable_memory_size = 0U;
         g_runtime_state = ETHOSU_RUNTIME_STATE_UNINITIALIZED;
@@ -393,6 +409,7 @@ ethosu_runtime_status_t ethosu_runtime_init(const ethosu_runtime_config_t *confi
         return ETHOSU_RUNTIME_CORE_ERROR;
     }
 
+    g_fast_memory_configured = (config->fast_memory != NULL);
     g_core_initialized = true;
     g_runtime_stats = (ethosu_runtime_stats_t){0};
     g_runtime_stats.state = ETHOSU_RUNTIME_STATE_READY;
@@ -414,6 +431,7 @@ ethosu_runtime_status_t ethosu_runtime_deinit(void) {
         ethosu_deinit(&g_ethosu_driver);
         g_core_initialized = false;
     }
+    g_fast_memory_configured = false;
     g_driver_semaphore_created = false;
     g_immutable_memory = NULL;
     g_immutable_memory_size = 0U;
@@ -570,14 +588,19 @@ ethosu_runtime_status_t ethosu_runtime_soft_reset(void) {
 }
 
 ethosu_runtime_status_t ethosu_runtime_get_stats(ethosu_runtime_stats_t *stats) {
+    uint32_t primask;
+
     if (stats == NULL) {
         return ETHOSU_RUNTIME_INVALID_ARGUMENT;
     }
+    primask = ethosu_runtime_enter_critical();
     if (g_runtime_state == ETHOSU_RUNTIME_STATE_UNINITIALIZED) {
+        ethosu_runtime_exit_critical(primask);
         return ETHOSU_RUNTIME_NOT_INITIALIZED;
     }
     *stats = g_runtime_stats;
     stats->state = g_runtime_state;
+    ethosu_runtime_exit_critical(primask);
     return ETHOSU_RUNTIME_OK;
 }
 

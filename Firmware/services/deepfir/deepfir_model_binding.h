@@ -7,9 +7,16 @@
 #pragma once
 #include "services/deepfir/deepfir_model_adapter.h"
 #include "models/deepfir/deepfir_model_qparams.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/**
+ * @brief Program compiled DeepFIR quantization parameters and Q31 carry shifts.
+ * @param adapter Foreground-owned model adapter instance.
+ * @return Zero on success, or the negative status from deepfir_model_adapter_set_qparams().
+ */
 static inline int deepfir_model_init_qparams(deepfir_model_adapter_t *adapter) {
     int status = deepfir_model_adapter_set_qparams(adapter, deepfir_input_scale, deepfir_input_zero,
                                                    deepfir_output_scale, deepfir_output_zero);
@@ -22,6 +29,7 @@ static inline int deepfir_model_init_qparams(deepfir_model_adapter_t *adapter) {
     }
     return status;
 }
+
 #ifdef __cplusplus
 }
 #endif

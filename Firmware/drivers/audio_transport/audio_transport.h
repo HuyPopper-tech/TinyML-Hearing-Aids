@@ -28,12 +28,14 @@ const volatile audio_startup_trace_t *audio_transport_get_startup_trace(void);
 
 #define AUDIO_TRANSPORT_SAMPLE_RATE_HZ 16000UL
 #define AUDIO_TRANSPORT_SAMPLES_PER_BLOCK 16U
+
 typedef enum {
     AUDIO_TRANSPORT_STATUS_OK = 0,
     AUDIO_TRANSPORT_STATUS_BUSY,
     AUDIO_TRANSPORT_STATUS_ERROR,
 } audio_transport_status_t;
 
+/** @brief Board bring-up stages mirrored in exact lockstep with m55m1_audio_board_stage_t. */
 typedef enum {
     AUDIO_TRANSPORT_BOARD_STAGE_ENTER = 0,
     AUDIO_TRANSPORT_BOARD_STAGE_SCLK_HIRC_READY,
@@ -160,9 +162,12 @@ bool audio_transport_take_capture(int16_t destination[AUDIO_TRANSPORT_SAMPLES_PE
  */
 bool audio_transport_capture_pending(void);
 
-/** Foreground product Idle until an IRQ when capture/health have no pending work.
- * Does not consume a block or change DMA ownership. Skips ISR/masked callers.
- * Call only while the transport is running.
+/**
+ * @brief Idle CPU with WFI until an audio IRQ when capture and health are clean.
+ * @return None.
+ *
+ * Does not consume a block or change DMA ownership. Skips ISR or masked
+ * callers. Call only while the transport is running.
  */
 void audio_transport_wait_for_work(void);
 
@@ -225,12 +230,14 @@ uint32_t audio_transport_cycles_to_us(uint32_t cycles);
  * @note Foreground-only observation; not a proof of worst-case stack usage.
  */
 uint32_t audio_transport_stack_configured_bytes(void);
+
 /**
  * @brief Estimated painted-stack high-water usage.
  * @return Bytes, or zero when stack instrumentation is unavailable.
  * @note Foreground-only observation; not a proof of worst-case stack usage.
  */
 uint32_t audio_transport_stack_high_water_bytes(void);
+
 /**
  * @brief Estimated remaining painted-stack capacity.
  * @return Bytes, or zero when stack instrumentation is unavailable.

@@ -45,10 +45,15 @@
 #define TLV320DAC3100_PAGE_0 0x00U
 #define TLV320DAC3100_PAGE_1 0x01U
 #define TLV320DAC3100_DAC_POWER_LEFT_RIGHT 0xD4U
+#define TLV320DAC3100_DAC_POWER_OFF 0x00U
 #define TLV320DAC3100_DAC_MUTE_LEFT_RIGHT 0x0CU
 #define TLV320DAC3100_DAC_UNMUTE 0x00U
 /* HPL/HPR enabled, 1.35 V common mode, reserved D2=1, short-current limiting. */
 #define TLV320DAC3100_HEADPHONE_DRIVERS_POWERED 0xC4U
+/* HPL/HPR powered down while retaining reserved bit D2=1 per SLAS671C. */
+#define TLV320DAC3100_HEADPHONE_DRIVERS_POWERDOWN 0x04U
+/* M55M1 I2S TX FIFO hardware depth in 32-bit stereo frames. */
+#define TLV320DAC3100_I2S_TX_FIFO_DEPTH_WORDS 16U
 /*
  * M55M1 I2S TXFIFO entries are 32-bit stereo frames even with 16-bit audio
  * selected. One word therefore carries the left and right signed-16 samples
@@ -409,59 +414,79 @@ static tlv320dac3100_status_t tlv320dac3100_configure_codec(void) {
         return status;
     }
 
-    /* Each accepted profile supplies MCLK=256*Fs directly; the internal PLL stays off. */
+    /*
+     * SLAS671C clock tree: direct MCLK (4.096 MHz) -> CODEC_CLKIN (Page 0 Reg 4 = 0x00),
+     * NDAC=1 powered (0x81), MDAC=1 powered (0x81), DOSR=256 (0x01, 0x00) -> 16 kHz.
+     */
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_CODEC_CLOCK_INPUT,
                                           0x00U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_NDAC, 0x81U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_MDAC, 0x81U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DOSR_MSB, 0x01U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DOSR_LSB, 0x00U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
 
-    /* I2S format, 16-bit words, and BCLK/WCLK are inputs because M55M1 is master. */
+    /* I2S format, 16-bit words, and BCLK/WCLK are inputs because M55M1 is master; PRB_P7. */
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0,
                                           TLV320DAC3100_REG_CODEC_INTERFACE_CTRL_1, 0x00U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0,
                                           TLV320DAC3100_REG_DAC_PROCESSING_BLOCK, 0x07U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
 
-    /* Page 1 programs HPL/HPR de-pop-safe routing before the DAC is powered. */
+    /*
+     * Page 1 routes DAC_L/R -> HPL/HPR (Reg 35 = 0x44), soft-starts pop reduction
+     * (~800 ms, Reg 33 = 0x4E), sets 0 dB analog volume (0x80), and unmutes drivers (0x06)
+     * before powering HPL/HPR.
+     */
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HEADPHONE_DEPOP,
                                           0x4EU);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_DAC_OUTPUT_ROUTE,
                                           0x44U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HPL_ANALOG_VOLUME,
                                           0x80U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HPR_ANALOG_VOLUME,
                                           0x80U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status =
         tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HPL_DRIVER, 0x06U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status =
         tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HPR_DRIVER, 0x06U);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     /*
      * Keep short protection in current-limit mode. A jack insertion can
      * briefly short the right-ring contact; shutdown mode would latch HPR off
@@ -469,24 +494,28 @@ static tlv320dac3100_status_t tlv320dac3100_configure_codec(void) {
      */
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HEADPHONE_DRIVERS,
                                           TLV320DAC3100_HEADPHONE_DRIVERS_POWERED);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
 
     m55m1_timebase_delay_us(800000UL);
 
     /* Start at the board safety ceiling; foreground may attenuate, never exceed it. */
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DAC_LEFT_VOLUME,
                                           initial_gain);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DAC_RIGHT_VOLUME,
                                           initial_gain);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
     status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DAC_DATA_PATH,
                                           TLV320DAC3100_DAC_POWER_LEFT_RIGHT);
-    if (status != TLV320DAC3100_STATUS_OK)
+    if (status != TLV320DAC3100_STATUS_OK) {
         return status;
+    }
 
     return tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DAC_VOLUME_CONTROL,
                                         TLV320DAC3100_DAC_UNMUTE);
@@ -545,13 +574,16 @@ tlv320dac3100_status_t tlv320dac3100_init(const tlv320dac3100_config_t *config) 
     /* No GPIO owns codec RESET, so establish MCLK then wait/poll for power-on ACK. */
     m55m1_timebase_delay_us(TLV320DAC3100_CODEC_POWER_UP_SETTLE_US);
     status = tlv320dac3100_wait_for_i2c_ready();
-    if (status != TLV320DAC3100_STATUS_OK) {
-        I2S_Close(config->i2s);
-        return status;
+    if (status == TLV320DAC3100_STATUS_OK) {
+        status = tlv320dac3100_configure_codec();
     }
-
-    status = tlv320dac3100_configure_codec();
     if (status != TLV320DAC3100_STATUS_OK) {
+        const uint32_t channel_mask = 1UL << config->pdma_channel;
+        PDMA_DisableInt(config->pdma, config->pdma_channel, PDMA_INT_TRANS_DONE);
+        PDMA_STOP(config->pdma, config->pdma_channel);
+        PDMA_RESET(config->pdma, config->pdma_channel);
+        PDMA_CLR_TD_FLAG(config->pdma, channel_mask);
+        PDMA_CLR_ABORT_FLAG(config->pdma, channel_mask);
         I2S_Close(config->i2s);
         return status;
     }
@@ -610,30 +642,31 @@ tlv320dac3100_status_t tlv320dac3100_start(void) {
     /* Establish ownership before enabling requests or their completion interrupt. */
     primask = __get_PRIMASK();
     __disable_irq();
-    g_context.slot_available[0] = false;
+    // Silence0 is already in FIFO; the first terminal DMA task supplies silence1.
+    g_context.slot_available[0] = true;
     g_context.slot_available[1] = false;
+    g_context.slot_contains_audio[0] = false;
+    g_context.slot_contains_audio[1] = false;
+    g_context.completed_slot = 1U;
 
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
     m55m1_audio_record_startup_event(AUDIO_STARTUP_TX_ARM, m55m1_timebase_cycles_now());
 #endif
-    // Silence0 is already in FIFO; the first terminal DMA task supplies silence1.
-    g_context.slot_available[0] = true;
-    g_context.completed_slot = 1U;
     I2S_CLR_INT_FLAG(g_context.config.i2s, I2S_STATUS0_TXUDIF_Msk);
     PDMA_CLR_TD_FLAG(g_context.config.pdma, 1UL << g_context.config.pdma_channel);
     PDMA_CLR_ABORT_FLAG(g_context.config.pdma, 1UL << g_context.config.pdma_channel);
-    for (unsigned frame = 0; frame < 16U; ++frame) {
+    for (unsigned frame = 0; frame < TLV320DAC3100_I2S_TX_FIFO_DEPTH_WORDS; ++frame) {
         I2S_WRITE_TX_FIFO(g_context.config.i2s, 0U);
     }
     __DSB();
     // Wait only for the CPU writes to appear; DMA requests need not work with TX disabled.
     uint32_t wait = 4096U;
-    while (I2S_GET_TX_FIFO_LEVEL(g_context.config.i2s) < 16U && --wait != 0U) {
+    while ((I2S_GET_TX_FIFO_LEVEL(g_context.config.i2s) < TLV320DAC3100_I2S_TX_FIFO_DEPTH_WORDS) &&
+           (--wait != 0U)) {
     }
     if (wait == 0U) {
         ++g_context.status.dma_errors;
         tlv320dac3100_halt_transfer();
-        g_context.status.running = false;
         __set_PRIMASK(primask);
         return TLV320DAC3100_STATUS_DMA_ERROR;
     }
@@ -644,7 +677,6 @@ tlv320dac3100_status_t tlv320dac3100_start(void) {
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
     m55m1_audio_record_startup_event(AUDIO_STARTUP_TX_ENABLED, m55m1_timebase_cycles_now());
 #endif
-    g_context.status.running = true;
     __set_PRIMASK(primask);
     return TLV320DAC3100_STATUS_OK;
 }
@@ -666,35 +698,48 @@ tlv320dac3100_status_t tlv320dac3100_mute(bool enabled) {
 }
 
 tlv320dac3100_status_t tlv320dac3100_stop(void) {
+    const uint32_t channel_mask = 1UL << g_context.config.pdma_channel;
+    uint32_t primask;
     tlv320dac3100_status_t status;
 
     if (!g_context.status.initialized) {
         return TLV320DAC3100_STATUS_INVALID_STATE;
     }
 
+    primask = __get_PRIMASK();
+    __disable_irq();
     I2S_DisableInt(g_context.config.i2s, I2S_IEN_TXUDFIEN_Msk);
-    g_context.dma_active = false;
     I2S_DISABLE_TXDMA(g_context.config.i2s);
     PDMA_STOP(g_context.config.pdma, g_context.config.pdma_channel);
     /* STOP only pauses this BSP's channel; RESET clears that pause before a later init. */
     PDMA_RESET(g_context.config.pdma, g_context.config.pdma_channel);
+    PDMA_DisableInt(g_context.config.pdma, g_context.config.pdma_channel, PDMA_INT_TRANS_DONE);
+    PDMA_CLR_TD_FLAG(g_context.config.pdma, channel_mask);
+    PDMA_CLR_ABORT_FLAG(g_context.config.pdma, channel_mask);
     I2S_DISABLE_TX(g_context.config.i2s);
     I2S_CLR_TX_FIFO(g_context.config.i2s);
+    g_context.dma_active = false;
     g_context.status.running = false;
-    status = tlv320dac3100_mute(true);
+    g_context.slot_available[0] = false;
+    g_context.slot_available[1] = false;
+    g_context.slot_contains_audio[0] = false;
+    g_context.slot_contains_audio[1] = false;
+    g_context.slot_has_tag[0] = false;
+    g_context.slot_has_tag[1] = false;
+    g_context.completion_ready = false;
+    __set_PRIMASK(primask);
 
-    if (status != TLV320DAC3100_STATUS_OK) {
-        g_context.status.initialized = false;
-        return status;
+    /* Power down via I2C while keeping I2S MCLK available for clean restart. */
+    status = tlv320dac3100_mute(true);
+    if (status == TLV320DAC3100_STATUS_OK) {
+        status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DAC_DATA_PATH,
+                                              TLV320DAC3100_DAC_POWER_OFF);
     }
-    status =
-        tlv320dac3100_write_register(TLV320DAC3100_PAGE_0, TLV320DAC3100_REG_DAC_DATA_PATH, 0x00U);
-    if (status != TLV320DAC3100_STATUS_OK) {
-        g_context.status.initialized = false;
-        return status;
+    if (status == TLV320DAC3100_STATUS_OK) {
+        status =
+            tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HEADPHONE_DRIVERS,
+                                         TLV320DAC3100_HEADPHONE_DRIVERS_POWERDOWN);
     }
-    status = tlv320dac3100_write_register(TLV320DAC3100_PAGE_1, TLV320DAC3100_REG_HEADPHONE_DRIVERS,
-                                          0x04U);
     g_context.status.initialized = false;
     return status;
 }
@@ -718,8 +763,8 @@ tlv320dac3100_submit_mono_block_tagged(const int16_t *samples, uint16_t sample_c
         return TLV320DAC3100_STATUS_BUSY;
     }
     const uint32_t required_completed = tag->sequence;
-    if (!g_context.status.running || tag->sequence == 0U ||
-        g_context.status.completed_blocks != required_completed ||
+    if (!g_context.status.running || (tag->sequence == 0U) ||
+        (g_context.status.completed_blocks != required_completed) ||
         !g_context.slot_available[(tag->sequence - 1U) & 1U]) {
         ++g_context.status.underrun_blocks;
         __set_PRIMASK(primask);
@@ -911,7 +956,7 @@ void tlv320dac3100_handle_pdma_irq(uint32_t completed_cycle) {
             g_context.slot_has_tag[slot] = false;
         }
 
-        /* Revert to silence before releasing the slot so a missed deadline cannot replay old audio. */
+        /* Revert to silence before releasing the slot so missed deadlines never replay audio. */
         g_pdma_descriptors[slot].SA = (uint32_t)(uintptr_t)g_silence_buffer;
         g_context.slot_contains_audio[slot] = false;
         g_context.slot_available[slot] = true;

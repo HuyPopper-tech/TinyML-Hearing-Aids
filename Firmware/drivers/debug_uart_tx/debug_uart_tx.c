@@ -26,7 +26,7 @@ static uint8_t g_tx_storage[DEBUG_UART_TX_RING_BYTES]
     __attribute__((section(".bss.DTCM.ZeroInit")));
 #endif
 static fixed_byte_ring_t g_tx_ring;
-static volatile uint32_t g_drop_count;
+static uint32_t g_drop_count;
 static bool g_initialized;
 
 void debug_uart_tx_init(void) {
@@ -39,6 +39,8 @@ void debug_uart_tx_init(void) {
     g_drop_count = 0U;
     UART_DisableInt(DEBUG_PORT, UART_INTEN_THREIEN_Msk | UART_INTEN_TXPDMAEN_Msk);
 #if M55M1_CUSTOM_DMIC_TEST
+    g_dma_length = 0U;
+    g_dma_errors = 0U;
     m55m1_debug_uart_enable_tx_dma();
     PDMA_Open(M55M1_DEBUG_UART_TX_PDMA, 1UL << M55M1_DEBUG_UART_TX_DMA_CHANNEL);
     PDMA_DisableInt(M55M1_DEBUG_UART_TX_PDMA, M55M1_DEBUG_UART_TX_DMA_CHANNEL,
@@ -150,19 +152,33 @@ void debug_uart_tx_flush_blocking(void) {
         }
     }
 #else
+    uint32_t budget = SystemCoreClock;
     uint8_t value;
 
     if (!g_initialized) {
         return;
     }
+    /* Mask the UART TX IRQ across foreground drain so ring pop remains single-consumer. */
+    NVIC_DisableIRQ(DEBUG_PORT_IRQn);
     UART_DisableInt(DEBUG_PORT, UART_INTEN_THREIEN_Msk);
+    __DSB();
+    __ISB();
+    NVIC_ClearPendingIRQ(DEBUG_PORT_IRQn);
     while (fixed_byte_ring_try_pop(&g_tx_ring, &value)) {
         while (UART_IS_TX_FULL(DEBUG_PORT)) {
+            if (budget-- == 0U) {
+                NVIC_EnableIRQ(DEBUG_PORT_IRQn);
+                return;
+            }
         }
         UART_WRITE(DEBUG_PORT, value);
     }
-    while (UART_IS_TX_FULL(DEBUG_PORT)) {
+    while (!UART_IS_TX_EMPTY(DEBUG_PORT)) {
+        if (budget-- == 0U) {
+            break;
+        }
     }
+    NVIC_EnableIRQ(DEBUG_PORT_IRQn);
 #endif
 }
 

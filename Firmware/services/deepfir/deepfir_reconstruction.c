@@ -10,6 +10,10 @@
 #if defined(DEEPFIR_DSP_CMSIS_FFT)
 #include "dsp/controller_functions.h"
 #endif
+#ifndef M55M1_DEEPFIR_MVE
+#define M55M1_DEEPFIR_MVE 0
+#endif
+
 #if M55M1_DEEPFIR_MVE && defined(__ARM_FEATURE_MVE) && (__ARM_FEATURE_MVE & 2)
 #include <arm_mve.h>
 #define DEEPFIR_RECONSTRUCTION_HAS_MVEF 1
@@ -37,7 +41,8 @@ int deepfir_reconstruct_taps(const int16_t *gain, const int16_t *phase, const fl
     float spectrum[256];
     float rendered[128];
     if (!gain || !phase || !scales || !zero_points || !fft || !taps || !isfinite(scales[0]) ||
-        !isfinite(scales[1]) || scales[0] <= 0 || scales[1] <= 0) {
+        !isfinite(scales[1]) || scales[0] <= 0 || scales[1] <= 0 || zero_points[0] < -32768 ||
+        zero_points[0] > 32767 || zero_points[1] < -32768 || zero_points[1] > 32767) {
         return -1;
     }
     for (unsigned k = 0; k <= 64; ++k) {
@@ -50,7 +55,10 @@ int deepfir_reconstruct_taps(const int16_t *gain, const int16_t *phase, const fl
         const float im = k == 0 || k == 64 ? 0.0f : amplitude * sine;
         spectrum[2 * k] = re;
         spectrum[2 * k + 1] = im;
-        // Conjugate completion makes the normalized positive-exponent inverse real.
+        /*
+         * Hermitian conjugate symmetry: bins 65..127 mirror bins 63..1 with negated
+         * imaginary sign so the 128-point positive-exponent inverse DFT yields real taps.
+         */
         if (k > 0 && k < 64) {
             spectrum[2 * (128 - k)] = re;
             spectrum[2 * (128 - k) + 1] = -im;
@@ -63,6 +71,10 @@ int deepfir_reconstruct_taps(const int16_t *gain, const int16_t *phase, const fl
     static const float lane_offsets[4] = {0, 1, 2, 3};
     for (unsigned n = 0; n < 128; n += 4) {
         const float32x4x2_t bins = vld2q_f32(spectrum + 2u * n);
+        /*
+         * Masking off the sign bit (0x7fffffff) maps +/-0..FLT_MAX to <= 0x7f7fffff,
+         * so a single unsigned compare (> 0x7f7fffff) rejects +/-Inf and all NaNs.
+         */
         const uint32x4_t re_bits =
             vandq_u32(vreinterpretq_u32_f32(bins.val[0]), vdupq_n_u32(0x7fffffffU));
         const uint32x4_t im_bits =
@@ -70,6 +82,7 @@ int deepfir_reconstruct_taps(const int16_t *gain, const int16_t *phase, const fl
         if (vcmphiq_n_u32(re_bits, 0x7f7fffffU) | vcmphiq_n_u32(im_bits, 0x7f7fffffU)) {
             return -3;
         }
+        /* Center symmetric impulse response at tap index 64 before applying linear taper. */
         const unsigned shifted = (n + 64u) & 127u;
         const float32x4_t position = vaddq_n_f32(vld1q_f32(lane_offsets), (float)shifted);
         const float32x4_t distance = vabsq_f32(vsubq_n_f32(position, 64.0f));

@@ -29,6 +29,10 @@
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/schema/schema_generated.h"
 
+#ifndef M55M1_DEEPFIR_MVE
+#define M55M1_DEEPFIR_MVE 0
+#endif
+
 #ifndef M55M1_DEEPFIR_MVE_SELF_TEST
 #define M55M1_DEEPFIR_MVE_SELF_TEST 0
 #endif
@@ -263,6 +267,12 @@ void adapter_probe_mark(uint32_t stage, void *context) {
 #endif
     }
 }
+#if M55M1_RUNTIME_TELEMETRY
+static_assert(DEEPFIR_PROBE_STAGE_COUNT == 5,
+              "Probe stage count must match adapter telemetry slots");
+static_assert(DEEPFIR_HOP_INPUTS_READY + DEEPFIR_PROBE_AFTER_FIR == DEEPFIR_HOP_FIR_DONE,
+              "Probe stages must stay contiguous with deepfir_hop_stage_t");
+#endif
 
 int timed_fft_callback(float *buffer, uint32_t length, uint8_t inverse, void *context) {
     DEEPFIR_TRACE_HOP(DEEPFIR_HOP_FFT_BEGIN, 0);
@@ -449,17 +459,24 @@ extern "C" bool deepfir_inference_init(void) {
         DEEPFIR_TRACE_INIT("resolver.ethosu", "OK", 0);
     }
     DEEPFIR_TRACE_INIT("model.schema", "BEGIN", 0);
-    if (g_model == nullptr || g_model->version() != TFLITE_SCHEMA_VERSION ||
-        g_model->subgraphs() == nullptr || g_model->subgraphs()->size() != 1U ||
-        g_model->subgraphs()->Get(0)->inputs() == nullptr ||
-        g_model->subgraphs()->Get(0)->outputs() == nullptr ||
-        g_model->subgraphs()->Get(0)->inputs()->size() != 3U ||
-        g_model->subgraphs()->Get(0)->outputs()->size() != 4U) {
+    const tflite::SubGraph *subgraph =
+        (g_model != nullptr && g_model->subgraphs() != nullptr &&
+         g_model->subgraphs()->size() == 1U)
+            ? g_model->subgraphs()->Get(0)
+            : nullptr;
+    if (g_model == nullptr || g_model->version() != TFLITE_SCHEMA_VERSION || subgraph == nullptr ||
+        subgraph->inputs() == nullptr || subgraph->outputs() == nullptr ||
+        subgraph->inputs()->size() != 3U || subgraph->outputs()->size() != 4U) {
         DEEPFIR_TRACE_INIT("model.schema", "FAIL", -1);
         (void)ethosu_runtime_deinit();
         return false;
     }
     DEEPFIR_TRACE_INIT("model.schema", "OK", 0);
+    if (!in_sram(g_tensor_arena, sizeof(g_tensor_arena))) {
+        DEEPFIR_TRACE_INIT("arena.sram", "FAIL", -1);
+        (void)ethosu_runtime_deinit();
+        return false;
+    }
     g_interpreter = new (g_interpreter_storage) tflite::MicroInterpreter(
         g_model, *g_resolver, g_tensor_arena, sizeof(g_tensor_arena), nullptr, nullptr, false);
     DEEPFIR_TRACE_INIT("tensors.allocate", "BEGIN", 0);
@@ -476,12 +493,6 @@ extern "C" bool deepfir_inference_init(void) {
         }
 #endif
         DEEPFIR_TRACE_INIT("tensors.allocate", "FAIL", static_cast<int>(allocation_status));
-        (void)ethosu_runtime_deinit();
-        g_interpreter = nullptr;
-        return false;
-    }
-    if (!in_sram(g_tensor_arena, sizeof(g_tensor_arena))) {
-        DEEPFIR_TRACE_INIT("arena.sram", "FAIL", -1);
         (void)ethosu_runtime_deinit();
         g_interpreter = nullptr;
         return false;
@@ -562,7 +573,7 @@ extern "C" bool deepfir_inference_init(void) {
     g_adapter.probe_context = nullptr;
 #endif
     g_feature_mve_ready = deepfir_feature_mve_ready();
-#if M55M1_DEEPFIR_MVE_SELF_TEST
+#if M55M1_DEEPFIR_MVE_SELF_TEST && M55M1_DEEPFIR_MVE
     {
         DEEPFIR_TRACE_INIT("mve.feature", "BEGIN", 0);
         const uint32_t feature_start = audio_transport_cycles_now();
@@ -575,7 +586,6 @@ extern "C" bool deepfir_inference_init(void) {
         g_fir_mve_ready = deepfir_dsp_prepare_mve();
         g_mve_self_test_us = feature_us + elapsed_us(fir_start, audio_transport_cycles_now());
         DEEPFIR_TRACE_INIT("mve.fir", g_fir_mve_ready ? "OK" : "FAIL", g_fir_mve_ready ? 0 : -1);
-#if M55M1_DEEPFIR_MVE
         DEEPFIR_TRACE_INIT("mve.feedback", "BEGIN", 0);
         const uint32_t feedback_start = audio_transport_cycles_now();
         const bool feedback_ready = deepfir_model_adapter_prepare_mve(&g_adapter);
@@ -586,7 +596,6 @@ extern "C" bool deepfir_inference_init(void) {
             g_interpreter = nullptr;
             return false;
         }
-#endif
     }
 #else
     g_fir_mve_ready = deepfir_dsp_mve_ready();
@@ -617,6 +626,7 @@ extern "C" void deepfir_inference_reset(void) {
 #endif
 }
 
+// Keep process_input() separate so host partition tests can substitute a mock frontend.
 static int process_input(const int16_t *input, uint32_t sample_count, float *output) {
     return deepfir_model_adapter_process_pcm16(&g_adapter, input, sample_count, output);
 }

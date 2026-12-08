@@ -217,6 +217,7 @@ HARNESS = r'''
 #include "drivers/ethosu_runtime/ethosu_runtime.h"
 
 extern void mock_set_wait_error(_Bool enabled);
+extern uint32_t mock_invalidate_all_calls;
 extern uint32_t mock_clean_range_calls;
 extern uint32_t mock_invalidate_range_calls;
 extern void ethosu_flush_dcache(uint32_t *address, size_t bytes);
@@ -254,6 +255,10 @@ int main(void) {
                              sizeof(mutable_storage));
     CHECK(mock_clean_range_calls == 2U);
     CHECK(mock_invalidate_range_calls == 1U);
+    ethosu_invalidate_dcache((uint32_t *)base_storage, sizeof(base_storage));
+    CHECK(mock_invalidate_range_calls == 2U);
+    ethosu_invalidate_dcache(NULL, 0U);
+    CHECK(mock_invalidate_all_calls == 1U);
     CHECK(ethosu_runtime_init(&config) == ETHOSU_RUNTIME_ALREADY_INITIALIZED);
 
     invocation.custom_operator_payload = NULL;
@@ -276,6 +281,9 @@ int main(void) {
     invocation.base_sizes = base_sizes;
     CHECK(ethosu_runtime_start(&invocation) == ETHOSU_RUNTIME_ALIGNMENT_ERROR);
     base_addresses[0] = (uint64_t)(uintptr_t)base_storage;
+    base_sizes[0] = 0U;
+    CHECK(ethosu_runtime_start(&invocation) == ETHOSU_RUNTIME_INVALID_ARGUMENT);
+    base_sizes[0] = sizeof(base_storage);
     for (size_t index = 1U;
          index < ETHOSU_RUNTIME_MAX_BASE_ADDRESSES + 1U; ++index) {
         base_addresses[index] = (uint64_t)(uintptr_t)base_storage;
@@ -306,6 +314,16 @@ int main(void) {
     CHECK(ethosu_runtime_get_state() == ETHOSU_RUNTIME_STATE_READY);
     CHECK(ethosu_runtime_deinit() == ETHOSU_RUNTIME_OK);
     CHECK(ethosu_runtime_get_state() == ETHOSU_RUNTIME_STATE_UNINITIALIZED);
+
+    /* Shield Arm ethosu_driver.c FAST_MEMORY_BASE_ADDR_INDEX >= 2 OOB bug when fast_memory is set. */
+    static uint8_t fast_mem[32] __attribute__((aligned(16)));
+    config.fast_memory = fast_mem;
+    config.fast_memory_size = sizeof(fast_mem);
+    CHECK(ethosu_runtime_init(&config) == ETHOSU_RUNTIME_OK);
+    invocation.base_count = 2U;
+    CHECK(ethosu_runtime_start(&invocation) == ETHOSU_RUNTIME_INVALID_ARGUMENT);
+    invocation.base_count = 1U;
+    CHECK(ethosu_runtime_deinit() == ETHOSU_RUNTIME_OK);
     return 0;
 }
 '''

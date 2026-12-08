@@ -40,11 +40,13 @@ TfLiteStatus Prepare(TfLiteContext *context, TfLiteNode *node) {
     TF_LITE_ENSURE(context, node->inputs != nullptr);
     TF_LITE_ENSURE(context, node->outputs != nullptr);
     TF_LITE_ENSURE(context, node->inputs->size > 0);
+    TF_LITE_ENSURE(context, node->outputs->size >= 0);
     TF_LITE_ENSURE(context, node->outputs->size <= INT_MAX - node->inputs->size);
-    TFLITE_DCHECK(node->user_data != nullptr);
+    TF_LITE_ENSURE(context, node->user_data != nullptr);
     TF_LITE_ENSURE(context, node->custom_initial_data_size > 0);
 
     OpData *data = static_cast<OpData *>(node->user_data);
+    /* Multi-tensor Vela ops may exceed 8 tensors while only 8 hardware BASEP slots are passed. */
     const int num_base_addr = node->inputs->size + node->outputs->size;
     const size_t base_count = static_cast<size_t>(num_base_addr);
     TF_LITE_ENSURE(context, base_count <= SIZE_MAX / sizeof(uint64_t));
@@ -57,7 +59,9 @@ TfLiteStatus Prepare(TfLiteContext *context, TfLiteNode *node) {
     MicroContext *micro_context = GetMicroContext(context);
     TfLiteTensor *tensor = micro_context->AllocateTempInputTensor(node, 0);
     TF_LITE_ENSURE(context, tensor != nullptr);
-    data->cms_data_size = tensor->bytes;
+    TF_LITE_ENSURE(context, tensor->bytes > 0U);
+    TF_LITE_ENSURE(context, tensor->bytes <= static_cast<size_t>(INT_MAX));
+    data->cms_data_size = static_cast<int>(tensor->bytes);
     micro_context->DeallocateTempTfLiteTensor(tensor);
     return kTfLiteOk;
 }
@@ -66,12 +70,14 @@ TfLiteStatus Eval(TfLiteContext *context, TfLiteNode *node) {
     TFLITE_DCHECK(context != nullptr);
     TFLITE_DCHECK(context->GetEvalTensor != nullptr);
     TFLITE_DCHECK(context->GetScratchBuffer != nullptr);
-    TFLITE_DCHECK(node != nullptr);
-    TFLITE_DCHECK(node->user_data != nullptr);
+    if ((node == nullptr) || (node->user_data == nullptr) || (node->inputs == nullptr) ||
+        (node->outputs == nullptr) || (node->inputs->size <= 0) || (node->outputs->size < 0) ||
+        (node->outputs->size > INT_MAX - node->inputs->size)) {
+        return kTfLiteError;
+    }
 
     const OpData *data = static_cast<const OpData *>(node->user_data);
-    if ((node->inputs == nullptr) || (node->outputs == nullptr) || (node->inputs->size <= 0) ||
-        (node->outputs->size > INT_MAX - node->inputs->size)) {
+    if (data->cms_data_size <= 0) {
         return kTfLiteError;
     }
     uint64_t *base_addresses =
@@ -119,15 +125,16 @@ TfLiteStatus Eval(TfLiteContext *context, TfLiteNode *node) {
             static_cast<uint64_t>(reinterpret_cast<uintptr_t>(tensor->data.uint8));
     }
 
+    /* Ethos-U55 has 8 BASEP registers; extra arena IO tensors are addressed via BASEP1. */
+    const size_t bounded_base_count =
+        static_cast<size_t>(base_index) < ETHOSU_RUNTIME_MAX_BASE_ADDRESSES
+            ? static_cast<size_t>(base_index)
+            : ETHOSU_RUNTIME_MAX_BASE_ADDRESSES;
     ethosu_runtime_invocation_t invocation = {};
     invocation.custom_operator_payload = custom_operator_payload;
     invocation.custom_operator_payload_bytes = static_cast<size_t>(data->cms_data_size);
     invocation.base_addresses = base_addresses;
     invocation.base_sizes = base_sizes;
-    const size_t bounded_base_count =
-        static_cast<size_t>(base_index) < ETHOSU_RUNTIME_MAX_BASE_ADDRESSES
-            ? static_cast<size_t>(base_index)
-            : ETHOSU_RUNTIME_MAX_BASE_ADDRESSES;
     invocation.base_count = bounded_base_count;
     ethosu_runtime_result_t result = {};
     return (ethosu_runtime_invoke(&invocation, &result) == ETHOSU_RUNTIME_OK) ? kTfLiteOk

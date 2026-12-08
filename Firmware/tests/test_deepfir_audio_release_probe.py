@@ -119,7 +119,13 @@ class DeepfirAudioReleaseProbeTests(unittest.TestCase):
                 ++inference_calls;
                 memset(output, 0, count * sizeof(int16_t));
                 output[0] = 32767;
-                return strcmp(failure, "invoke") != 0;
+                if (!strcmp(failure, "invoke")) {
+                    return false;
+                }
+                if (!strcmp(failure, "invoke60000") && frame == 60000U) {
+                    return false;
+                }
+                return true;
             }
             void deepfir_inference_get_last_timing(deepfir_inference_timing_t *timing)
             {
@@ -177,14 +183,20 @@ class DeepfirAudioReleaseProbeTests(unittest.TestCase):
                 if (!audio_pipeline_init() || !audio_pipeline_start()) return 1;
                 if (argc > 1) {
                     failure = argv[1];
+                    if (!strcmp(failure, "invoke60000")) {
+                        for (uint32_t index = 0U; index < 59999U; ++index) {
+                            audio_pipeline_poll();
+                        }
+                    }
                     audio_pipeline_poll();
                     if (stops != 1U || logs != 3U || flushes != 3U || early_uart ||
-                        !strstr(result_log, "result=FAIL") || !strstr(result_log, "restarts=0")) {
+                        !strstr(result_log, "result=FAIL") || strstr(result_log, "result=COMPLETE") ||
+                        !strstr(result_log, "restarts=0")) {
                         fprintf(stderr, "%s\n%s", last_log, result_log); return 7;
                     }
                     const char *fault = !strcmp(failure,"transport") ? "fault=0 " :
                         !strcmp(failure,"sequence") ? "fault=1 " :
-                        !strcmp(failure,"invoke") ? "fault=2 " :
+                        (!strcmp(failure,"invoke") || !strcmp(failure,"invoke60000")) ? "fault=2 " :
                         !strcmp(failure,"deadline") ? "fault=3 " :
                         !strcmp(failure,"publish") ? "fault=5 " : "fault=4 ";
                     if (!strstr(result_log, fault)) return 9;
@@ -284,7 +296,8 @@ class DeepfirAudioReleaseProbeTests(unittest.TestCase):
                 )
                 self.assertEqual(run.returncode, 0, f"probe={enabled}: {run.stderr}")
                 if enabled:
-                    for failure in ('transport', 'sequence', 'invoke', 'deadline', 'submit', 'publish'):
+                    for failure in ('transport', 'sequence', 'invoke', 'invoke60000',
+                                    'deadline', 'submit', 'publish'):
                         with self.subTest(failure=failure):
                             run = subprocess.run([str(executable), failure], capture_output=True, text=True)
                             self.assertEqual(run.returncode, 0, run.stderr)

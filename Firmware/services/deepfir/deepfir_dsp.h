@@ -15,7 +15,8 @@ extern "C" {
 #define DEEPFIR_DSP_TAPS 128u
 #define DEEPFIR_DSP_HOP 16u
 
-typedef int (*deepfir_fft_callback_t)(float *buffer, uint32_t length, uint8_t inverse, void *context);
+typedef int (*deepfir_fft_callback_t)(float *buffer, uint32_t length, uint8_t inverse,
+                                      void *context);
 typedef struct {
     // Foreground audio owner; reset with model context. Oldest sample is at history_position.
     float history[256], window[256];
@@ -70,7 +71,11 @@ int deepfir_feature_float(const float *pcm, uint32_t count, int16_t *feature, vo
  * @return True for the compiled MVE floating-point path.
  */
 bool deepfir_feature_mve_ready(void);
-/** Before DMA: compare all three vector feature channels against scalar math, <= 1 LSB. */
+/**
+ * @brief Verify and enable the MVE vector feature frontend against scalar math.
+ * @param state Foreground-owned feature state carrying valid scale, zero_point, and buffers.
+ * @return True when all tested bins/channels match scalar within 1 LSB.
+ */
 bool deepfir_feature_prepare_mve(deepfir_feature_state_t *state);
 
 typedef struct {
@@ -90,17 +95,25 @@ void deepfir_dsp_reset(deepfir_dsp_state_t *state, const float *initial_taps);
 /**
  * @brief Filter shared input history through old/new FIRs and crossfade their outputs.
  * @param state Sole foreground owner of FIR history, taps and fade phase.
- * @param samples Normalized input samples.
+ * @param samples Normalized input samples; must not overlap output.
  * @param sample_count Product calls use 16; scalar test streams may use other sizes.
  * @param next_taps 128 taps, or absolute-hop tap rows for scalar calls longer than 16.
  * @param output Separate caller-owned float destination for sample_count samples.
- * @return Zero on success; -1 for invalid pointers or -2 for an empty scalar call.
+ * @return Zero on success; -1 for invalid/overlapping pointers or -2 for an empty scalar call.
  */
 int deepfir_dsp_process(deepfir_dsp_state_t *state, const float *samples, uint32_t sample_count,
                         const float *next_taps, float *output);
-/** True when this image contains and has enabled the Helium FIR kernel. */
+
+/**
+ * @brief Report whether this image contains and has enabled the Helium FIR kernel.
+ * @return True when MVE FIR processing is compiled in and verified ready.
+ */
 bool deepfir_dsp_mve_ready(void);
-/** Build-selected foreground vector check before DMA starts in all product profiles. */
+
+/**
+ * @brief Foreground vector check verifying Helium FIR parity before DMA starts.
+ * @return True when MVE FIR matches scalar reference across randomized hops.
+ */
 bool deepfir_dsp_prepare_mve(void);
 
 #ifdef __cplusplus

@@ -104,6 +104,12 @@ deepfir_quantize_feature_block(const float *values, uint32_t count,
     const float inverse = (float)inverse_scale;
     if (inverse >= FLT_MIN && isfinite(inverse)) {
         for (; i + 4u <= count; i += 4u) {
+            /*
+             * Helium MVE P0 holds four 4-bit lane masks (LSB = bit 0 of each nibble:
+             * bits 0, 4, 8, 12). When any lane fails normal-range or halfway checks
+             * (accepted != 0xFFFF), delegate only failing lanes (bit 4*lane == 0) to
+             * exact double-precision scalar quantization.
+             */
             const float32x4_t value = vld1q_f32(values + i);
             const uint32x4_t bits =
                 vandq_u32(vreinterpretq_u32_f32(value), vdupq_n_u32(0x7fffffffU));
@@ -118,6 +124,7 @@ deepfir_quantize_feature_block(const float *values, uint32_t count,
             accepted &= vcmpgtq_n_f32(vabsq_f32(vsubq_n_f32(fraction, 0.5f)), 0.03125f);
             const float32x4_t half =
                 vpselq_f32(vdupq_n_f32(-0.5f), vdupq_n_f32(0.5f), vcmpltq_n_f32(code, 0));
+            /* Keep +/-0.5f symmetric ties-away rounding; 0.03125f guard excludes near-ties. */
             int32x4_t rounded = vcvtq_s32_f32(vaddq_f32(code, half));
             rounded = vmaxq_s32(vdupq_n_s32(-32768), vminq_s32(vdupq_n_s32(32767), rounded));
             vstrhq_s32(output + i, rounded);
@@ -201,7 +208,11 @@ int deepfir_feature_float(const float *pcm, uint32_t count, int16_t *feature, vo
 #endif
     }
 #if DEEPFIR_DSP_HAS_MVEF
-    // Fold sqrt into the two exponents so the vector path works directly on power.
+    /*
+     * Fold sqrt into exponents: sqrt(P)^0.3 = P^0.15 = exp(0.15 * log(P)) and
+     * sqrt(P + 1e-16)^(-0.7) = (P + 1e-16)^(-0.35) = exp(-0.35 * log(P + 1e-16)),
+     * replacing 258 scalar powf/sqrtf calls with vectorized CMSIS-DSP MVE primitives.
+     */
     arm_vlog_f32(magnitude, magnitude, 129u);
     arm_scale_f32(magnitude, 0.15f, magnitude, 129u);
     arm_vexp_f32(magnitude, magnitude, 129u);
@@ -308,7 +319,8 @@ static int feature_check_fft(float *buffer, uint32_t length, uint8_t inverse, vo
 
 bool deepfir_feature_prepare_mve(deepfir_feature_state_t *state) {
 #if DEEPFIR_DSP_HAS_MVEF
-    if (!state) {
+    if (!state || !(state->scale > 0.0) || !isfinite(state->scale) ||
+        (state->zero_point < -32768) || (state->zero_point > 32767)) {
         return false;
     }
     deepfir_fft_callback_t saved_fft = state->fft;

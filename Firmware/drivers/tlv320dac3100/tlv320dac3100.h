@@ -255,7 +255,8 @@ tlv320dac3100_status_t tlv320dac3100_stop(void);
  * @return `OK`, `BUSY`, or an argument/state error.
  *
  * The tag is copied into the released PDMA slot and returned by
- * `tlv320dac3100_take_audio_completion` after FIFO transfer; this is not physical playback latency.
+ * `tlv320dac3100_take_audio_completion` after FIFO transfer; this reflects FIFO
+ * handoff timing rather than physical DAC latency.
  */
 tlv320dac3100_status_t
 tlv320dac3100_submit_mono_block_tagged(const int16_t *samples, uint16_t sample_count,

@@ -123,6 +123,8 @@ class CodecI2CTransactionTests(unittest.TestCase):
         static void tlv320dac3100_get_status(tlv320dac3100_driver_status_t *status) {
             *status = g_context.status;
         }
+        static bool g_transport_initialized;
+        static bool g_transport_running;
         ''' + init + r'''
         int main(int argc, char **argv) {
             assert(argc == 2);

@@ -16,13 +16,13 @@
 
 #if M55M1_DEEPFIR_MVE && defined(__ARM_FEATURE_MVE) && (__ARM_FEATURE_MVE & 2)
 #include "arm_math.h"
+#include <arm_mve.h>
 #define DEEPFIR_ADAPTER_HAS_MVEF 1
 #else
 #define DEEPFIR_ADAPTER_HAS_MVEF 0
 #endif
 
 void deepfir_model_adapter_init_maps(deepfir_model_adapter_t *adapter) {
-    uint32_t index;
     if (!adapter) {
         return;
     }
@@ -47,14 +47,6 @@ void deepfir_model_adapter_init_maps(deepfir_model_adapter_t *adapter) {
     adapter->output_map[3] =
         (deepfir_tensor_map_t){DEEPFIR_TENSOR_C_NEXT, adapter->next_c, DEEPFIR_MODEL_STATE_UNITS,
                                adapter->output_scales[3], adapter->output_zero_points[3]};
-    for (index = 0u; index < DEEPFIR_MODEL_INPUT_COUNT; ++index) {
-        adapter->input_map[index].scale = adapter->input_scales[index];
-        adapter->input_map[index].zero_point = adapter->input_zero_points[index];
-    }
-    for (index = 0u; index < DEEPFIR_MODEL_OUTPUT_COUNT; ++index) {
-        adapter->output_map[index].scale = adapter->output_scales[index];
-        adapter->output_map[index].zero_point = adapter->output_zero_points[index];
-    }
 }
 
 int deepfir_model_adapter_set_qparams(
@@ -165,7 +157,7 @@ deepfir_feedback_q31(const int16_t *source, int16_t *destination, uint32_t count
         if (shift == 30u) {
             magnitude = vshlq_n_s32(magnitude, 1);
         }
-        // Positive lanes make Q31's rounding ties-away after restoring the original sign.
+        // VQRDMULH.S32 computes round((|code| * factor) / 2^31); restore sign for ties-away.
         int32x4_t rounded = vqrdmulhq_s32(magnitude, factor);
         rounded = vpselq_s32(vnegq_s32(rounded), rounded, vcmpltq_n_s32(code, 0));
         rounded = vmaxq_s32(vdupq_n_s32(-32768), vminq_s32(vdupq_n_s32(32767), rounded));
@@ -219,6 +211,9 @@ bool deepfir_model_adapter_prepare_mve(const deepfir_model_adapter_t *adapter) {
 static void carry_state(deepfir_model_adapter_t *adapter, unsigned state) {
     const deepfir_tensor_map_t *source = &adapter->output_map[state + 2u];
     const deepfir_tensor_map_t *destination = &adapter->input_map[state + 1u];
+    if (!source->data || !destination->data) {
+        return;
+    }
     if (adapter->feedback_direct[state]) {
         memcpy(destination->data, source->data, DEEPFIR_MODEL_STATE_UNITS * sizeof(int16_t));
         return;
@@ -245,6 +240,9 @@ static void mark_probe(deepfir_model_adapter_t *adapter, uint32_t stage) {
 #endif
 
 void deepfir_model_adapter_commit_state(deepfir_model_adapter_t *adapter) {
+    if (!adapter) {
+        return;
+    }
     carry_state(adapter, 0u);
     carry_state(adapter, 1u);
 }
@@ -333,7 +331,8 @@ int deepfir_model_adapter_process_hop(deepfir_model_adapter_t *adapter, const in
 static int process_pcm_float(deepfir_model_adapter_t *adapter, const float *pcm,
                              uint32_t sample_count, float *output) {
     int16_t *current_feature = adapter->feature_context_buffer + DEEPFIR_MODEL_FEATURES;
-    const int status = adapter->feature(pcm, sample_count, current_feature, adapter->feature_context);
+    const int status =
+        adapter->feature(pcm, sample_count, current_feature, adapter->feature_context);
     if (status != 0) {
         adapter->faulted = 1;
         return status;

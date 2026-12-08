@@ -95,21 +95,44 @@ typedef struct {
 #endif
 } deepfir_model_adapter_t;
 
-/** Reset context, recurrent coordinates and FIR while transport is stopped. */
+/**
+ * @brief Reset context, recurrent coordinates, and FIR state while transport is stopped.
+ * @param adapter Foreground context; ignored when NULL.
+ */
 void deepfir_model_adapter_reset(deepfir_model_adapter_t *adapter);
+
 /**
  * @brief Bind semantic views to adapter-owned fixed buffers.
  * @param adapter Foreground context; ignored when NULL.
  * @note Maps use feature/h/c and gain/phase/h_next/c_next semantic order, not port order.
  */
 void deepfir_model_adapter_init_maps(deepfir_model_adapter_t *adapter);
-/** Startup-only semantic order: feature/h/c -> gain/phase/h_next/c_next. */
+
+/**
+ * @brief Program and validate quantization scales, zero points, and Q31 feedback gains.
+ * @param adapter Foreground context to configure.
+ * @param input_scales Positive finite input tensor scales in semantic order (feature, h, c).
+ * @param input_zero_points Input tensor zero points in [-32768, 32767].
+ * @param output_scales Positive finite output scales in semantic order
+ *                      (gain, phase, h_next, c_next).
+ * @param output_zero_points Output tensor zero points in [-32768, 32767].
+ * @return Zero on success; -1 for NULL arguments or -2 for invalid quantization parameters.
+ */
 int deepfir_model_adapter_set_qparams(deepfir_model_adapter_t *adapter,
                                       const float input_scales[DEEPFIR_MODEL_INPUT_COUNT],
                                       const int32_t input_zero_points[DEEPFIR_MODEL_INPUT_COUNT],
                                       const float output_scales[DEEPFIR_MODEL_OUTPUT_COUNT],
                                       const int32_t output_zero_points[DEEPFIR_MODEL_OUTPUT_COUNT]);
-/** One foreground hop: feature[387], normalized PCM[16], output[16]. */
+
+/**
+ * @brief Execute one foreground inference hop from precomputed spectral features.
+ * @param adapter Initialized, non-faulted foreground context.
+ * @param feature Caller-owned 387-code feature frame (may alias active current slot).
+ * @param pcm Separate caller-owned 16 normalized floats for the FIR crossfade path.
+ * @param sample_count Must equal 16.
+ * @param output Separate 16-float normalized destination; untouched on failure.
+ * @return Zero on success; negative status or callback failure otherwise.
+ */
 int deepfir_model_adapter_process_hop(deepfir_model_adapter_t *adapter, const int16_t *feature,
                                       const float *pcm, uint32_t sample_count, float *output);
 /**

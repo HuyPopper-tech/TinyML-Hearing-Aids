@@ -31,6 +31,9 @@
 #include "drivers/debug_uart_tx/debug_uart_tx.h"
 #endif
 
+#define AUDIO_PIPELINE_HOP_BUDGET_US                                                               \
+    ((AUDIO_TRANSPORT_SAMPLES_PER_BLOCK * 1000000UL) / AUDIO_TRANSPORT_SAMPLE_RATE_HZ)
+
 typedef struct {
     int16_t capture[AUDIO_TRANSPORT_SAMPLES_PER_BLOCK];
     int16_t playback[AUDIO_TRANSPORT_SAMPLES_PER_BLOCK];
@@ -113,6 +116,13 @@ static void trace_board_progress(audio_transport_board_stage_t stage, void *cont
     }
 }
 
+static void trace_emit_uart_line(const char *message, size_t capacity, int length) {
+    if (length > 0 && (size_t)length < capacity) {
+        (void)debug_uart_tx_try_enqueue(message, (size_t)length);
+        debug_uart_tx_flush_blocking();
+    }
+}
+
 /** @brief Render the completed board snapshot; never called between recovery edges. */
 static void trace_i2c_recovery(const i2c_recovery_trace_t *trace) {
     if (trace == NULL || !trace->attempted) {
@@ -133,65 +143,65 @@ static void trace_i2c_recovery(const i2c_recovery_trace_t *trace) {
                  : !last->sda             ? "SDA_LOW"
                                           : "READBACK_CHANGED";
     }
-    char messages[6][256];
-    const int lengths[] = {
-        snprintf(messages[0], sizeof(messages[0]),
-                 "[I2C_RECOVERY] result=%s released=%u rststs=%08lx pulses=%u events=%u "
-                 "first_scl_low_event=%u\r\n",
-                 result, trace->released ? 1U : 0U, (unsigned long)trace->reset_flags,
-                 trace->pulses, count, trace->first_scl_low_event),
-        snprintf(messages[1], sizeof(messages[1]),
-                 "[I2C_GPIO] stage=before mfp=%08lx mode=%08lx dout=%08lx pin=%08lx "
-                 "dinoff=%08lx pusel=%08lx smten=%08lx\r\n",
-                 (unsigned long)trace->before.mfp, (unsigned long)trace->before.mode,
-                 (unsigned long)trace->before.dout, (unsigned long)trace->before.pin,
-                 (unsigned long)trace->before.dinoff, (unsigned long)trace->before.pusel,
-                 (unsigned long)trace->before.smten),
-        snprintf(messages[2], sizeof(messages[2]),
-                 "[I2C_GPIO] stage=after mfp=%08lx mode=%08lx dout=%08lx pin=%08lx "
-                 "dinoff=%08lx pusel=%08lx smten=%08lx\r\n",
-                 (unsigned long)trace->after.mfp, (unsigned long)trace->after.mode,
-                 (unsigned long)trace->after.dout, (unsigned long)trace->after.pin,
-                 (unsigned long)trace->after.dinoff, (unsigned long)trace->after.pusel,
-                 (unsigned long)trace->after.smten),
-        snprintf(messages[3], sizeof(messages[3]),
-                 "[I2C_REG] ctl0=%08lx status0=%08lx clkdiv=%08lx gpio_clk=%08lx i2c_clk=%08lx\r\n",
-                 (unsigned long)trace->i2c_control, (unsigned long)trace->i2c_status,
-                 (unsigned long)trace->i2c_divider, (unsigned long)trace->gpio_clock,
-                 (unsigned long)trace->i2c_clock),
-        snprintf(messages[4], sizeof(messages[4]),
-                 "[I2C_TIMEBASE] source_before=%08lx source_after=%08lx "
-                 "load_before=%08lx load_after=%08lx core_hz=%lu\r\n",
-                 (unsigned long)trace->systick_source_before,
-                 (unsigned long)trace->systick_source_after,
-                 (unsigned long)trace->systick_load_before,
-                 (unsigned long)trace->systick_load_after, (unsigned long)trace->core_hz),
-        snprintf(messages[5], sizeof(messages[5]),
-                 "[I2C_NOTE] pins=PA4:SDA,PA5:SCL rststs_sticky=1 "
-                 "samples_not_waveform=1 nominal_delay_us=5\r\n"),
-    };
-    // UART drains only after the bus sequence, with DMA/audio still stopped.
-    for (unsigned index = 0U; index < sizeof(lengths) / sizeof(lengths[0]); ++index) {
-        if (lengths[index] > 0 && (size_t)lengths[index] < sizeof(messages[index])) {
-            (void)debug_uart_tx_try_enqueue(messages[index], (size_t)lengths[index]);
-            debug_uart_tx_flush_blocking();
-        }
-    }
+    /* Reuse one 256-byte buffer sequentially to keep diagnostics off the 2 KB stack. */
+    char message[256];
+    int length = snprintf(
+        message, sizeof(message),
+        "[I2C_RECOVERY] result=%s released=%u rststs=%08lx pulses=%u events=%u "
+        "first_scl_low_event=%u\r\n",
+        result, trace->released ? 1U : 0U, (unsigned long)trace->reset_flags, trace->pulses,
+        count, trace->first_scl_low_event);
+    trace_emit_uart_line(message, sizeof(message), length);
+    length = snprintf(
+        message, sizeof(message),
+        "[I2C_GPIO] stage=before mfp=%08lx mode=%08lx dout=%08lx pin=%08lx "
+        "dinoff=%08lx pusel=%08lx smten=%08lx\r\n",
+        (unsigned long)trace->before.mfp, (unsigned long)trace->before.mode,
+        (unsigned long)trace->before.dout, (unsigned long)trace->before.pin,
+        (unsigned long)trace->before.dinoff, (unsigned long)trace->before.pusel,
+        (unsigned long)trace->before.smten);
+    trace_emit_uart_line(message, sizeof(message), length);
+    length = snprintf(
+        message, sizeof(message),
+        "[I2C_GPIO] stage=after mfp=%08lx mode=%08lx dout=%08lx pin=%08lx "
+        "dinoff=%08lx pusel=%08lx smten=%08lx\r\n",
+        (unsigned long)trace->after.mfp, (unsigned long)trace->after.mode,
+        (unsigned long)trace->after.dout, (unsigned long)trace->after.pin,
+        (unsigned long)trace->after.dinoff, (unsigned long)trace->after.pusel,
+        (unsigned long)trace->after.smten);
+    trace_emit_uart_line(message, sizeof(message), length);
+    length = snprintf(
+        message, sizeof(message),
+        "[I2C_REG] ctl0=%08lx status0=%08lx clkdiv=%08lx gpio_clk=%08lx i2c_clk=%08lx\r\n",
+        (unsigned long)trace->i2c_control, (unsigned long)trace->i2c_status,
+        (unsigned long)trace->i2c_divider, (unsigned long)trace->gpio_clock,
+        (unsigned long)trace->i2c_clock);
+    trace_emit_uart_line(message, sizeof(message), length);
+    length = snprintf(
+        message, sizeof(message),
+        "[I2C_TIMEBASE] source_before=%08lx source_after=%08lx "
+        "load_before=%08lx load_after=%08lx core_hz=%lu\r\n",
+        (unsigned long)trace->systick_source_before, (unsigned long)trace->systick_source_after,
+        (unsigned long)trace->systick_load_before, (unsigned long)trace->systick_load_after,
+        (unsigned long)trace->core_hz);
+    trace_emit_uart_line(message, sizeof(message), length);
+    length = snprintf(
+        message, sizeof(message),
+        "[I2C_NOTE] pins=PA4:SDA,PA5:SCL rststs_sticky=1 "
+        "samples_not_waveform=1 nominal_delay_us=5\r\n");
+    trace_emit_uart_line(message, sizeof(message), length);
     for (uint8_t index = 0U; index < count; ++index) {
         const i2c_recovery_event_t *event = &trace->events[index];
         const char *phase =
             event->phase < sizeof(phases) / sizeof(phases[0]) ? phases[event->phase] : "unknown";
         const uint32_t elapsed =
             audio_transport_cycles_elapsed(trace->events[0].cycle, event->cycle);
-        const int length = snprintf(
-            messages[0], sizeof(messages[0]),
+        length = snprintf(
+            message, sizeof(message),
             "[I2C_EDGE] index=%u phase=%s pulse=%u cycle=%lu elapsed_us=%lu sda=%u scl=%u\r\n",
             index, phase, event->pulse, (unsigned long)event->cycle,
             (unsigned long)audio_transport_cycles_to_us(elapsed), event->sda, event->scl);
-        if (length > 0 && (size_t)length < sizeof(messages[0])) {
-            (void)debug_uart_tx_try_enqueue(messages[0], (size_t)length);
-            debug_uart_tx_flush_blocking();
-        }
+        trace_emit_uart_line(message, sizeof(message), length);
     }
 }
 
@@ -508,8 +518,6 @@ static void capture_store_hop(const int16_t *input, const int16_t *output, uint3
 #if M55M1_AUDIO_RELEASE_PROBE
 #define AUDIO_PIPELINE_PROBE_HOPS 60000U
 #endif
-#define AUDIO_PIPELINE_HOP_BUDGET_US                                                               \
-    ((AUDIO_TRANSPORT_SAMPLES_PER_BLOCK * 1000000UL) / AUDIO_TRANSPORT_SAMPLE_RATE_HZ)
 
 typedef struct {
     uint32_t input_peak;
@@ -903,7 +911,9 @@ void audio_pipeline_poll(void) {
     }
     g_stats.last_sequence = timing.sequence;
     g_stats.capture_sample_position =
-        ((uint64_t)timing.sequence - 1U) * AUDIO_TRANSPORT_SAMPLES_PER_BLOCK;
+        (timing.sequence > 0U)
+            ? (((uint64_t)timing.sequence - 1U) * AUDIO_TRANSPORT_SAMPLES_PER_BLOCK)
+            : 0U;
     g_stats.scheduled_playback_slot = timing.sequence + 1U;
     g_stats.capture_completed_cycle = timing.completed_cycle;
     g_stats.process_end_cycle = 0U;
@@ -924,9 +934,6 @@ void audio_pipeline_poll(void) {
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
         ++g_debug_stats.model_failures;
         record_progress(timing.completed_cycle, false);
-#if M55M1_AUDIO_RELEASE_PROBE
-        finish_release_probe_if_ready(false, 0U, 0U);
-#endif
 #endif
 #if M55M1_AUDIO_UART_PCM_CAPTURE
         if (g_capture_armed) {
@@ -939,12 +946,11 @@ void audio_pipeline_poll(void) {
         return;
     }
     g_stats.process_end_cycle = audio_transport_cycles_now();
-    if (audio_transport_cycles_to_us(audio_transport_cycles_elapsed(
-            timing.completed_cycle, g_stats.process_end_cycle)) >= 1000U) {
+    const uint32_t process_us = audio_transport_cycles_to_us(
+        audio_transport_cycles_elapsed(timing.completed_cycle, g_stats.process_end_cycle));
+    if (process_us >= AUDIO_PIPELINE_HOP_BUDGET_US) {
         ++g_stats.deadline_misses;
-        restart_stream(AUDIO_PIPELINE_FAULT_PROCESS_DEADLINE,
-                       audio_transport_cycles_to_us(audio_transport_cycles_elapsed(
-                           timing.completed_cycle, g_stats.process_end_cycle)));
+        restart_stream(AUDIO_PIPELINE_FAULT_PROCESS_DEADLINE, process_us);
         return;
     }
     if (transport_faulted()) {
@@ -991,7 +997,7 @@ void audio_pipeline_poll(void) {
     if (elapsed_us > g_stats.max_capture_to_publish_us) {
         g_stats.max_capture_to_publish_us = elapsed_us;
     }
-    if (elapsed_us >= 1000U) {
+    if (elapsed_us >= AUDIO_PIPELINE_HOP_BUDGET_US) {
         ++g_stats.deadline_misses;
         restart_stream(AUDIO_PIPELINE_FAULT_PUBLISH_DEADLINE, elapsed_us);
         return;

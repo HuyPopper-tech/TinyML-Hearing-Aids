@@ -27,6 +27,7 @@ class Pcm16Tests(unittest.TestCase):
         #include <stddef.h>
         #include <stdint.h>
         #define M55M1_AUDIO_LPPDMA_CH 0
+        #define M55M1_AUDIO_DMIC_DMA_IDLE_SPINS 64U
         #define LPPDMA_OP_SCATTER 1u
         #define LPPDMA_REQ_SINGLE 2u
         #define LPPDMA_WIDTH_16 4u

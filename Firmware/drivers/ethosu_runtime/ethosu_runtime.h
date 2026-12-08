@@ -172,7 +172,13 @@ ethosu_runtime_status_t ethosu_runtime_soft_reset(void);
  */
 ethosu_runtime_status_t ethosu_runtime_get_stats(ethosu_runtime_stats_t *stats);
 
-/** Foreground validation of an entire NPU-accessible SRAM range; no ownership transfer. */
+/**
+ * @brief Foreground validation that an entire buffer resides in NPU SRAM.
+ * @param data Buffer base address to validate.
+ * @param bytes Size of the buffer in bytes.
+ * @return True when [data, data + bytes) is non-empty and NPU-accessible;
+ *         no memory ownership is transferred.
+ */
 bool ethosu_runtime_memory_is_accessible(const void *data, size_t bytes);
 
 #ifdef __cplusplus

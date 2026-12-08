@@ -78,6 +78,7 @@ class DmaOwnershipTests(unittest.TestCase):
         #include <stddef.h>
         #include <string.h>
         #define PDMA_OP_SCATTER 2U
+        #define TLV320DAC3100_I2S_TX_FIFO_DEPTH_WORDS 16U
         #define I2S_STATUS0_TXUDIF_Msk (1U<<16)
         #define I2S_IEN_TXUDFIEN_Msk 256U
         typedef int tlv320dac3100_status_t;

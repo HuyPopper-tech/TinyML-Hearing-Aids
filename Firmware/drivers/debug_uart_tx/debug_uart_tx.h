@@ -53,11 +53,12 @@ bool debug_uart_tx_try_enqueue(const char *message, size_t length);
 
 /**
  * @brief Drain all accepted board-selected UART telemetry before a finite diagnostic exits.
+ * @return None.
  *
  * Foreground-only. This deliberately blocks and is intended only for bounded
- * boot diagnostics, never the live audio path. The custom DMA backend waits
- * for the final stop bit, with a finite spin budget; inspect the DMA error
- * count if the flush returns after a fault.
+ * boot diagnostics, never the live audio path. Both the custom DMA and NuMaker
+ * IRQ backends wait with a finite spin budget for the final stop bit; inspect
+ * the DMA error count if the DMA flush returns after a fault.
  */
 void debug_uart_tx_flush_blocking(void);
 

@@ -23,4 +23,7 @@ int deepfir_cmsis_fft_callback(float *buffer, uint32_t length, uint8_t inverse, 
     arm_cfft_f32(length == 256u ? &state->instance : &state->inverse128, buffer, inverse, 1u);
     return 0;
 }
+#else
+/* Ensure non-empty translation unit when built without CMSIS-DSP FFT. */
+typedef int deepfir_cmsis_fft_adapter_unused_t;
 #endif

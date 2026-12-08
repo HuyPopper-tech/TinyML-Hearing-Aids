@@ -247,7 +247,7 @@ target_compile_definitions(${ELF_NAME} PRIVATE
     M55M1_STACK_SIZE_BYTES=${M55M1_STACK_SIZE}
     ${M55M1_MODEL_DEFINITIONS})
 
-target_compile_definitions(${ELF_NAME} PRIVATE M55M1_MODEL_IN_SRAM=1)
+target_compile_definitions(${ELF_NAME} PRIVATE M55M1_MODEL_IN_SRAM=$<BOOL:${M55M1_MODEL_IN_SRAM}>)
 set_target_properties(${ELF_NAME} PROPERTIES SUFFIX "")
 target_include_directories(${ELF_NAME} PRIVATE
     ${M55M1_INC_DIRS}

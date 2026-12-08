@@ -26,6 +26,9 @@ typedef struct {
     void *context;
 } audio_transport_progress_context_t;
 
+static bool g_transport_initialized;
+static bool g_transport_running;
+
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
 const volatile audio_startup_trace_t *audio_transport_get_startup_trace(void) {
     return m55m1_audio_get_startup_trace();
@@ -38,6 +41,12 @@ static void audio_transport_playback_irq(uint32_t completed_cycle, void *context
     tlv320dac3100_handle_pdma_irq(completed_cycle);
 }
 #endif
+
+_Static_assert((int)M55M1_AUDIO_BOARD_STAGE_ENTER == (int)AUDIO_TRANSPORT_BOARD_STAGE_ENTER,
+               "Board and transport stage enums must remain identical");
+_Static_assert((int)M55M1_AUDIO_BOARD_STAGE_PERIPHERALS_READY ==
+                   (int)AUDIO_TRANSPORT_BOARD_STAGE_PERIPHERALS_READY,
+               "Board and transport stage enum bounds must remain identical");
 
 static void audio_transport_board_progress(m55m1_audio_board_stage_t stage, void *context) {
     audio_transport_progress_context_t *progress = (audio_transport_progress_context_t *)context;
@@ -75,6 +84,8 @@ bool audio_transport_init(audio_transport_init_report_t *report,
     if (report == NULL) {
         return false;
     }
+    g_transport_initialized = false;
+    g_transport_running = false;
     *report = (audio_transport_init_report_t){0};
     board_status = m55m1_audio_board_init(
         M55M1_AUDIO_PROFILE_16KHZ,
@@ -135,10 +146,17 @@ bool audio_transport_init(audio_transport_init_report_t *report,
 #else
     report->codec_status = 0;
 #endif
+    g_transport_initialized = true;
     return true;
 }
 
 audio_transport_status_t audio_transport_start(void) {
+    if (g_transport_running) {
+        return AUDIO_TRANSPORT_STATUS_BUSY;
+    }
+    if (!g_transport_initialized) {
+        return AUDIO_TRANSPORT_STATUS_ERROR;
+    }
     if (!m55m1_audio_dmic_prepare(M55M1_AUDIO_PROFILE_16KHZ)) {
         m55m1_audio_dmic_stop();
         return AUDIO_TRANSPORT_STATUS_ERROR;
@@ -152,10 +170,13 @@ audio_transport_status_t audio_transport_start(void) {
     }
 #endif
     m55m1_audio_dmic_enable();
+    g_transport_running = true;
     return AUDIO_TRANSPORT_STATUS_OK;
 }
 
 void audio_transport_stop_safe(void) {
+    g_transport_running = false;
+    g_transport_initialized = false;
     m55m1_audio_dmic_stop();
 #if M55M1_ENABLE_DAC_I2S_OUTPUT
     (void)tlv320dac3100_stop();

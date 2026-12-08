@@ -88,6 +88,7 @@ class EthosURuntimeContractTests(unittest.TestCase):
         self.assertIn("size_max / sizeof(size_t)", source)
         self.assertIn("ethosu_runtime_max_base_addresses", source)
         self.assertIn("bounded_base_count", source)
+        self.assertNotIn("base_count <= ethosu_runtime_max_base_addresses", source)
         self.assertNotIn("{`n        .custom_operator_payload =", source)
 
     def test_cmake_runtime_is_opt_in_and_tflm_requires_it(self):

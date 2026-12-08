@@ -24,6 +24,13 @@ static int fft(float *buffer, uint32_t length, uint8_t inverse, void *user) {
     if (failure == 2) {
         return -1;
     }
+    if (failure == 3) {
+        for (unsigned i = 0; i < length * 2U; ++i) {
+            buffer[i] = 0.0f;
+        }
+        buffer[2] = INFINITY;
+        return 0;
+    }
 #if R2_TEST_CMSIS
     return deepfir_cmsis_fft_callback(buffer, length, inverse, &cmsis_context);
 #else
@@ -230,6 +237,28 @@ int test_fir_pcm(void) {
         deepfir_pcm16_from_float(-.5f / 32768) != -1 || deepfir_pcm16_from_float(2) != 32767 ||
         deepfir_pcm16_from_float(-2) != -32768) {
         return 5;
+    }
+    if (deepfir_dsp_process(&state, samples, 16, taps, samples) != -1) {
+        return 6;
+    }
+    {
+        int16_t zgain[65] = {0}, zphase[65] = {0};
+        int32_t bad_zp[2] = {40000, 0};
+        float ztaps[128];
+        if (deepfir_reconstruct_taps(zgain, zphase, deepfir_output_scale, bad_zp, fft, NULL,
+                                     ztaps) != -1) {
+            return 7;
+        }
+    }
+    {
+        int16_t inf_pcm[16] = {0}, inf_feat[387];
+        test_reset();
+        failure = 3;
+        if (deepfir_feature_pcm16(inf_pcm, 16, inf_feat, &frontend) != -2) {
+            test_reset();
+            return 8;
+        }
+        test_reset();
     }
     return 0;
 }

@@ -8,7 +8,7 @@
 #include <string.h>
 #include "deepfir_tensor_binding.h"
 
-static const deepfir_tensor_descriptor_t DEEPFIR_INPUT_DESCRIPTORS[] = {
+static const deepfir_tensor_descriptor_t g_deepfir_input_descriptors[] = {
     {0,
      9,
      "serving_default_feature_context:0",
@@ -21,7 +21,7 @@ static const deepfir_tensor_descriptor_t DEEPFIR_INPUT_DESCRIPTORS[] = {
     {2, 10, "serving_default_h:0", 2, {1, 200, 0, 0}, 400, 3.0516976039507426e-05f, 0, true},
     {1, 8, "serving_default_c:0", 2, {1, 200, 0, 0}, 400, 2.9065247872495092e-05f, 0, true},
 };
-static const deepfir_tensor_descriptor_t DEEPFIR_OUTPUT_DESCRIPTORS[] = {
+static const deepfir_tensor_descriptor_t g_deepfir_output_descriptors[] = {
     {3, 1, "PartitionedCall:1", 2, {1, 65, 0, 0}, 130, 5.657631845679134e-05f, 0, true},
     {2, 3, "PartitionedCall:3", 2, {1, 65, 0, 0}, 130, 7.72049679653719e-05f, 0, true},
     {0, 2, "PartitionedCall:2", 2, {1, 200, 0, 0}, 400, 3.051537714782171e-05f, 0, true},
@@ -32,7 +32,8 @@ const deepfir_tensor_descriptor_t *deepfir_tensor_expected(bool input, unsigned 
     if (semantic >= (input ? 3u : 4u)) {
         return NULL;
     }
-    return input ? &DEEPFIR_INPUT_DESCRIPTORS[semantic] : &DEEPFIR_OUTPUT_DESCRIPTORS[semantic];
+    return input ? &g_deepfir_input_descriptors[semantic]
+                 : &g_deepfir_output_descriptors[semantic];
 }
 
 bool deepfir_tensor_validate(bool input, unsigned semantic,
