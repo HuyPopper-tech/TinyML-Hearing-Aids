@@ -10,12 +10,20 @@
 extern "C" {
 #endif
 
-/** Apply before peripherals start, with protected registers unlocked.
- * Keeps audio, memory, NPU, watchdogs and SWD clocks/pins untouched.
+/**
+ * @brief Gate unused peripheral clocks and configure shallow CPU Idle policy.
+ * @return None.
+ *
+ * Apply before peripherals start, with protected registers unlocked.
+ * Keeps audio, memory, NPU, watchdogs, and SWD clocks/pins untouched.
  */
 void m55m1_power_configure(void);
 
-/** Foreground only, after the caller masks IRQs and rechecks pending work.
+/**
+ * @brief Enter shallow CPU Idle (WFI) while preserving APLL audio clocks.
+ * @return None.
+ *
+ * Foreground only, after the caller masks IRQs and rechecks pending work.
  * WFI retains peripheral clocks; the caller restores its interrupt mask.
  */
 void m55m1_power_idle(void);

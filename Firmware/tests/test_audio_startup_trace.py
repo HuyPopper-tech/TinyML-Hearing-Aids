@@ -38,6 +38,8 @@ class AudioStartupTraceTests(unittest.TestCase):
         static struct {uint32_t ICSR;} scb={19};
         #define SCB (&scb)
         static struct {uint32_t completed_blocks;} g_dmic_state;
+        static bool g_dmic_clocks_enabled = true;
+        static bool g_clock_snapshot_valid = true;
         #define __get_PRIMASK() mask
         #define __get_BASEPRI() 3U
         #define __get_IPSR() 24U

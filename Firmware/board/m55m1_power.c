@@ -28,14 +28,14 @@ void m55m1_power_configure(void) {
         TTMR0_MODULE,   TTMR1_MODULE,   USBD0_MODULE,   USBH0_MODULE,  USCI0_MODULE,
         UTCPD0_MODULE,  UART0_MODULE,   UART1_MODULE,   UART3_MODULE,  UART4_MODULE,
         UART5_MODULE,   UART6_MODULE,   UART7_MODULE,   UART8_MODULE,  UART9_MODULE,
-#if !M55M1_DEBUG_UART_ENABLED
+#if !defined(M55M1_DEBUG_UART_ENABLED) || !M55M1_DEBUG_UART_ENABLED
         UART2_MODULE,
 #endif
     };
     static const IRQn_Type unused_uart_irqs[] = {
         UART0_IRQn, UART1_IRQn, UART3_IRQn, UART4_IRQn, UART5_IRQn,
         UART6_IRQn, UART7_IRQn, UART8_IRQn, UART9_IRQn, LPUART0_IRQn,
-#if !M55M1_DEBUG_UART_ENABLED
+#if !defined(M55M1_DEBUG_UART_ENABLED) || !M55M1_DEBUG_UART_ENABLED
         UART2_IRQn,
 #endif
     };
@@ -44,6 +44,9 @@ void m55m1_power_configure(void) {
         NVIC_DisableIRQ(unused_uart_irqs[i]);
         NVIC_ClearPendingIRQ(unused_uart_irqs[i]);
     }
+    /* Synchronize NVIC disable before gating off peripheral clocks. */
+    __DSB();
+    __ISB();
     for (size_t i = 0U; i < sizeof(unused_modules) / sizeof(unused_modules[0]); ++i) {
         CLK_DisableModuleClock(unused_modules[i]);
     }

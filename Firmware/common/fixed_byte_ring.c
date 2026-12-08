@@ -28,7 +28,13 @@ void fixed_byte_ring_init(fixed_byte_ring_t *ring, uint8_t *storage, size_t capa
     }
 
     ring->storage = storage;
-    ring->capacity = capacity;
+    // Power-of-two capacity <= 2^31 keeps uint32_t modulo indexing wrap-safe across 2^32.
+    if ((storage == NULL) || (capacity == 0U) || ((capacity & (capacity - 1U)) != 0U) ||
+        (capacity > (size_t)0x80000000UL)) {
+        ring->capacity = 0U;
+    } else {
+        ring->capacity = capacity;
+    }
     FIXED_BYTE_RING_STORE_RELAXED(&ring->head, 0U);
     FIXED_BYTE_RING_STORE_RELAXED(&ring->tail, 0U);
 }
@@ -46,8 +52,8 @@ bool fixed_byte_ring_try_enqueue(fixed_byte_ring_t *ring, const uint8_t *message
     uint32_t tail;
     size_t index;
 
-    if ((ring == NULL) || (ring->storage == NULL) || ((message == NULL) && (length != 0U)) ||
-        (length > ring->capacity)) {
+    if ((ring == NULL) || (ring->storage == NULL) || (ring->capacity == 0U) ||
+        ((message == NULL) && (length != 0U)) || (length > ring->capacity)) {
         return false;
     }
 
@@ -67,7 +73,7 @@ bool fixed_byte_ring_try_enqueue(fixed_byte_ring_t *ring, const uint8_t *message
 bool fixed_byte_ring_try_pop(fixed_byte_ring_t *ring, uint8_t *value) {
     const uint32_t tail = (ring == NULL) ? 0U : FIXED_BYTE_RING_LOAD_RELAXED(&ring->tail);
 
-    if ((ring == NULL) || (value == NULL) || (ring->storage == NULL) ||
+    if ((ring == NULL) || (value == NULL) || (ring->storage == NULL) || (ring->capacity == 0U) ||
         (tail == FIXED_BYTE_RING_LOAD_ACQUIRE(&ring->head))) {
         return false;
     }
@@ -103,12 +109,17 @@ const uint8_t *fixed_byte_ring_peek(const fixed_byte_ring_t *ring, size_t *lengt
 }
 
 bool fixed_byte_ring_consume(fixed_byte_ring_t *ring, size_t length) {
+    uint32_t head;
     uint32_t tail;
 
-    if ((ring == NULL) || (ring->storage == NULL) || (length > fixed_byte_ring_count(ring))) {
+    if ((ring == NULL) || (ring->storage == NULL) || (ring->capacity == 0U)) {
         return false;
     }
+    head = FIXED_BYTE_RING_LOAD_ACQUIRE(&ring->head);
     tail = FIXED_BYTE_RING_LOAD_RELAXED(&ring->tail);
+    if (length > (size_t)(head - tail)) {
+        return false;
+    }
     FIXED_BYTE_RING_STORE_RELEASE(&ring->tail, tail + (uint32_t)length);
     return true;
 }

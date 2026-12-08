@@ -7,7 +7,7 @@
 
 #pragma once
 
-#if M55M1_CUSTOM_DMIC_TEST
+#if defined(M55M1_CUSTOM_DMIC_TEST) && M55M1_CUSTOM_DMIC_TEST
 // PDMA1 channel 0 is reserved for custom-PCB UART2 TX; mic uses LPPDMA0.
 #define M55M1_DEBUG_UART_TX_PDMA PDMA1
 #define M55M1_DEBUG_UART_TX_DMA_CHANNEL 0U
@@ -19,8 +19,11 @@
 extern "C" {
 #endif
 
-#if M55M1_CUSTOM_DMIC_TEST
-/** @brief Enable the custom console's dedicated PDMA1 module clock. */
+#if defined(M55M1_CUSTOM_DMIC_TEST) && M55M1_CUSTOM_DMIC_TEST
+/**
+ * @brief Enable the custom console's dedicated PDMA1 module clock.
+ * @return None.
+ */
 void m55m1_debug_uart_enable_tx_dma(void);
 #endif
 

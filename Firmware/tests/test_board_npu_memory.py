@@ -17,6 +17,9 @@ class BoardNpuMemoryTests(unittest.TestCase):
         #define NPU_BASE 0
         #define SYS_UnlockReg() ((void)0)
         #define SYS_LockReg() ((void)0)
+        #define SYS_IsRegLocked() 1U
+        #define __DSB() ((void)0)
+        #define __ISB() ((void)0)
         #define CLK_EnableModuleClock(x) ((void)(x))
         #define SYS_ResetModule(x) ((void)(x))
         #define NVIC_DisableIRQ(x) ((void)(x))

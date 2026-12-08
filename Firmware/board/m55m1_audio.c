@@ -28,7 +28,8 @@
 #define M55M1_AUDIO_I2C_RECOVERY_DELAY_US 5UL
 #define M55M1_AUDIO_I2C_SLOW_RECOVERY_DELAY_US 2000UL
 #define M55M1_AUDIO_MAX_SAMPLES_PER_BLOCK 16U
-#define M55M1_AUDIO_DMIC_HPF_MASK (DMIC_CTL_CH01HPFEN_Msk | DMIC_CTL_CH23HPFEN_Msk)
+/* Bounded wait for one in-flight 16-bit LPPDMA burst before copying DMIC block. */
+#define M55M1_AUDIO_DMIC_DMA_IDLE_SPINS 64U
 
 #if M55M1_ENABLE_DAC_I2S_OUTPUT
 #define M55M1_AUDIO_I2C_SDA PA4
@@ -56,6 +57,7 @@ typedef struct {
 static NVT_NONCACHEABLE int16_t g_dmic_buffers[2][M55M1_AUDIO_MAX_SAMPLES_PER_BLOCK] __ALIGNED(4);
 static NVT_NONCACHEABLE LPDSCT_T g_dmic_descriptors[2] __ALIGNED(4);
 static m55m1_audio_dmic_state_t g_dmic_state;
+static bool g_dmic_clocks_enabled;
 static m55m1_audio_clock_snapshot_t g_clock_snapshot;
 static bool g_clock_snapshot_valid;
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
@@ -85,11 +87,12 @@ void m55m1_audio_record_startup_event(audio_startup_phase_t phase, uint32_t cycl
         g_startup_trace.active = 0;
     }
     if (g_startup_trace.count < AUDIO_STARTUP_TRACE_CAPACITY) {
+        /* Guard peripheral register reads so unclocked buses are never touched. */
         audio_startup_event_t event = {
             .phase = (uint32_t)phase,
             .cycle = cycle,
-            .rx_dma_ctl = LPPDMA->LPDSCT[M55M1_AUDIO_LPPDMA_CH].CTL,
-            .rx_td_status = LPPDMA_GET_TD_STS(LPPDMA),
+            .rx_dma_ctl = g_dmic_clocks_enabled ? LPPDMA->LPDSCT[M55M1_AUDIO_LPPDMA_CH].CTL : 0U,
+            .rx_td_status = g_dmic_clocks_enabled ? LPPDMA_GET_TD_STS(LPPDMA) : 0U,
             .rx_sequence = g_dmic_state.completed_blocks,
             .primask = primask,
             .basepri = __get_BASEPRI(),
@@ -97,13 +100,17 @@ void m55m1_audio_record_startup_event(audio_startup_phase_t phase, uint32_t cycl
             .irq_pending = SCB->ICSR,
         };
 #if M55M1_ENABLE_DAC_I2S_OUTPUT
-        event.i2s_status0 = I2S1->STATUS0;
-        event.i2s_status1 = I2S1->STATUS1;
-        event.i2s_ctl1 = I2S1->CTL1;
-        event.tx_dma_ctl = PDMA0->DSCT[M55M1_AUDIO_PDMA_CH].CTL;
-        event.tx_td_status = PDMA_GET_TD_STS(PDMA0);
-        event.tx_fifo_words = (event.i2s_status1 & I2S_STATUS1_TXCNT_Msk) >> I2S_STATUS1_TXCNT_Pos;
-        event.tx_threshold_words = (event.i2s_ctl1 & I2S_CTL1_TXTH_Msk) >> I2S_CTL1_TXTH_Pos;
+        if (g_clock_snapshot_valid) {
+            event.i2s_status0 = I2S1->STATUS0;
+            event.i2s_status1 = I2S1->STATUS1;
+            event.i2s_ctl1 = I2S1->CTL1;
+            event.tx_dma_ctl = PDMA0->DSCT[M55M1_AUDIO_PDMA_CH].CTL;
+            event.tx_td_status = PDMA_GET_TD_STS(PDMA0);
+            event.tx_fifo_words =
+                (event.i2s_status1 & I2S_STATUS1_TXCNT_Msk) >> I2S_STATUS1_TXCNT_Pos;
+            event.tx_threshold_words =
+                (event.i2s_ctl1 & I2S_CTL1_TXTH_Msk) >> I2S_CTL1_TXTH_Pos;
+        }
 #endif
         g_startup_trace.events[g_startup_trace.count] = event;
         __DMB();
@@ -289,11 +296,12 @@ static bool m55m1_audio_recover_i2c_bus(void) {
 #endif
     // A warm restart can leave the controller enabled; isolate it before GPIO recovery.
     SYS_ResetModule(SYS_I2C0RST);
-    SET_GPIO_PA4();
-    SET_GPIO_PA5();
+    /* Preload released high latches and open-drain mode before switching MFP to GPIO. */
     M55M1_AUDIO_I2C_SDA = 1U;
     M55M1_AUDIO_I2C_SCL = 1U;
     GPIO_SetMode(PA, BIT4 | BIT5, GPIO_MODE_OPEN_DRAIN);
+    SET_GPIO_PA4();
+    SET_GPIO_PA5();
 
     bool released = m55m1_audio_recover_i2c_attempt(M55M1_AUDIO_I2C_RECOVERY_DELAY_US, &pulses);
     if (!released && (M55M1_AUDIO_I2C_SCL != 0U)) {
@@ -431,31 +439,21 @@ m55m1_audio_board_init_result_t m55m1_audio_board_init(
     };
     g_clock_snapshot.i2s_src_hz = 0UL;
     g_clock_snapshot.mclk_hz = 0UL;
-#if M55M1_ENABLE_DAC_I2S_OUTPUT
-    g_clock_snapshot.i2s_src_hz = g_clock_snapshot.apll1_hz / 2UL;
-    g_clock_snapshot.mclk_hz = g_clock_snapshot.i2s_src_hz / M55M1_AUDIO_I2S_DIVIDER;
     if ((g_clock_snapshot.core_hz != M55M1_AUDIO_CORE_HZ) ||
         (g_clock_snapshot.apll0_hz != M55M1_AUDIO_CORE_HZ) ||
         (g_clock_snapshot.apll1_hz != M55M1_AUDIO_AUDIO_APLL_READBACK_HZ)) {
         SYS_LockReg();
         return M55M1_AUDIO_BOARD_INIT_CLOCK_MISMATCH;
     }
-#else
-    if ((g_clock_snapshot.core_hz != M55M1_AUDIO_CORE_HZ) ||
-        (g_clock_snapshot.apll0_hz != M55M1_AUDIO_CORE_HZ)) {
-        SYS_LockReg();
-        return M55M1_AUDIO_BOARD_INIT_CLOCK_MISMATCH;
-    }
-#endif
 #if M55M1_ENABLE_DAC_I2S_OUTPUT
+    g_clock_snapshot.i2s_src_hz = g_clock_snapshot.apll1_hz / 2UL;
+    g_clock_snapshot.mclk_hz = g_clock_snapshot.i2s_src_hz / M55M1_AUDIO_I2S_DIVIDER;
     CLK_SetModuleClock(I2S1_MODULE, CLK_I2SSEL_I2S1SEL_APLL1_DIV2,
                        CLK_I2SDIV_I2S1DIV(M55M1_AUDIO_I2S_DIVIDER));
     CLK_EnableModuleClock(I2S1_MODULE);
     CLK_EnableModuleClock(I2C0_MODULE);
     CLK_EnableModuleClock(PDMA0_MODULE);
-#endif
     CLK_EnableModuleClock(GPIOB_MODULE);
-#if M55M1_ENABLE_DAC_I2S_OUTPUT
     CLK_EnableModuleClock(GPIOA_MODULE);
 #endif
     m55m1_audio_notify_progress(progress_callback, progress_context,
@@ -492,8 +490,6 @@ m55m1_audio_board_init_result_t m55m1_audio_board_init(
 #if M55M1_ENABLE_DAC_I2S_OUTPUT
     /* The codec supports 400 kHz Fast-mode; do not assume probe nRESET wiring. */
     (void)I2C_Open(I2C0, M55M1_AUDIO_I2C_HZ);
-    NVIC_SetPriority(PDMA0_IRQn, 1U);
-    NVIC_EnableIRQ(PDMA0_IRQn);
 
     /* Custom PCB: I2S1 TX uses PDMA0 channel 0. */
     *binding = (m55m1_audio_playback_binding_t){
@@ -505,7 +501,14 @@ m55m1_audio_board_init_result_t m55m1_audio_board_init(
     };
     g_playback_irq_callback = playback_irq_callback;
     g_playback_irq_context = playback_irq_context;
-    // A reset-less debug reload may leave an old source enabled; bind before unmasking NVIC.
+    // A reset-less debug reload may leave stale sources active; bind and clear before unmasking.
+    PDMA_DisableInt(PDMA0, M55M1_AUDIO_PDMA_CH, PDMA_INT_TRANS_DONE);
+    PDMA_CLR_TD_FLAG(PDMA0, 1UL << M55M1_AUDIO_PDMA_CH);
+    PDMA_CLR_ABORT_FLAG(PDMA0, 1UL << M55M1_AUDIO_PDMA_CH);
+    NVIC_ClearPendingIRQ(PDMA0_IRQn);
+    NVIC_SetPriority(PDMA0_IRQn, 1U);
+    NVIC_EnableIRQ(PDMA0_IRQn);
+
     I2S_DisableInt(I2S1, I2S_IEN_TXUDFIEN_Msk);
     NVIC_ClearPendingIRQ(I2S1_IRQn);
     NVIC_SetPriority(I2S1_IRQn, 1U);
@@ -549,6 +552,7 @@ bool m55m1_audio_dmic_prepare(m55m1_audio_profile_t profile) {
     }
     CLK_EnableModuleClock(DMIC0_MODULE);
     CLK_EnableModuleClock(LPPDMA0_MODULE);
+    g_dmic_clocks_enabled = true;
     if (!g_clock_snapshot_valid) {
         (void)CLK_EnableAPLL(CLK_APLLCTL_APLLSRC_HXT, DMIC_APLL1_FREQ_196608KHZ, CLK_APLL1_SELECT);
     }
@@ -563,8 +567,12 @@ bool m55m1_audio_dmic_prepare(m55m1_audio_profile_t profile) {
     SET_DMIC1_DAT_PA2();
     SYS_LockReg();
 
+    /*
+     * DMIC_Open() enables the hardware DC-removal HPF (CH01HPFEN/CH23HPFEN per
+     * M55M1 TRM Rev 1.02 p.3391/3394; DMIC_DIV[31:27] is Reserved). Stripping
+     * the MP34DT05 DC offset keeps +36 dB capture from saturating DeepFIR.
+     */
     DMIC_Open(DMIC0);
-    DMIC0->CTL &= ~M55M1_AUDIO_DMIC_HPF_MASK;
     DMIC_SetFIFOWidth(DMIC0, DMIC_FIFOWIDTH_16);
     DMIC_SetDSPGainVolume(DMIC0, DMIC_CTL_CHEN2_Msk, M55M1_DMIC_GAIN_DB);
     /*
@@ -600,9 +608,14 @@ bool m55m1_audio_dmic_prepare(m55m1_audio_profile_t profile) {
     for (index = 0U; index < 2U; ++index) {
         m55m1_audio_configure_dmic_descriptor((uint8_t)index);
     }
+    /* Publish non-cacheable scatter descriptors before arming LPPDMA. */
+    __DMB();
     LPPDMA_Open(LPPDMA, 1UL << M55M1_AUDIO_LPPDMA_CH);
     LPPDMA_SetTransferMode(LPPDMA, M55M1_AUDIO_LPPDMA_CH, LPPDMA_DMIC0_RX, LPPDMA_OP_SCATTER,
                            (uint32_t)(uintptr_t)&g_dmic_descriptors[0]);
+    LPPDMA_CLR_TD_FLAG(LPPDMA, 1UL << M55M1_AUDIO_LPPDMA_CH);
+    LPPDMA_CLR_ABORT_FLAG(LPPDMA, 1UL << M55M1_AUDIO_LPPDMA_CH);
+    NVIC_ClearPendingIRQ(LPPDMA_IRQn);
     LPPDMA_EnableInt(LPPDMA, M55M1_AUDIO_LPPDMA_CH, LPPDMA_INT_TRANS_DONE);
     NVIC_SetPriority(LPPDMA_IRQn, 1U);
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
@@ -618,8 +631,7 @@ void m55m1_audio_dmic_enable(void) {
     LPPDMA_CLR_ABORT_FLAG(LPPDMA, 1UL << M55M1_AUDIO_LPPDMA_CH);
     __DMB();
     DMIC_ENABLE_LPPDMA(DMIC0);
-    // The BSP channel-enable helper also turns on both HPFs.
-    DMIC0->CTL = (DMIC0->CTL & ~M55M1_AUDIO_DMIC_HPF_MASK) | DMIC_CTL_CHEN2_Msk;
+    DMIC_EnableChMsk(DMIC0, DMIC_CTL_CHEN2_Msk);
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
     m55m1_audio_record_startup_event(AUDIO_STARTUP_DMIC_ENABLED, m55m1_timebase_cycles_now());
 #endif
@@ -640,20 +652,24 @@ void m55m1_audio_dmic_stop(void) {
     m55m1_audio_record_startup_event(AUDIO_STARTUP_STOP, m55m1_timebase_cycles_now());
 #endif
 
-    /*
-     * Stop new peripheral requests before disabling the interrupt and channel.
-     * This is foreground-only; the short critical section below only resets
-     * the descriptor ownership state shared with LPPDMA_IRQHandler().
-     */
-    DMIC_DISABLE_LPPDMA(DMIC0);
-    DMIC_DisableChMsk(DMIC0, DMIC_CTL_CHEN2_Msk);
-    LPPDMA_DisableInt(LPPDMA, M55M1_AUDIO_LPPDMA_CH, LPPDMA_INT_TRANS_DONE);
-    NVIC_DisableIRQ(LPPDMA_IRQn);
-    LPPDMA_Close(LPPDMA);
-    LPPDMA_CLR_TD_FLAG(LPPDMA, channel_mask);
-    LPPDMA_CLR_ABORT_FLAG(LPPDMA, channel_mask);
-    NVIC_ClearPendingIRQ(LPPDMA_IRQn);
-    DMIC_Close(DMIC0);
+    if (g_dmic_clocks_enabled) {
+        /*
+         * Stop new peripheral requests before disabling the interrupt and channel.
+         * Synchronize NVIC disable so any in-flight LPPDMA ISR finishes before closing
+         * the controller or resetting shared descriptor state.
+         */
+        DMIC_DISABLE_LPPDMA(DMIC0);
+        DMIC_DisableChMsk(DMIC0, DMIC_CTL_CHEN2_Msk);
+        LPPDMA_DisableInt(LPPDMA, M55M1_AUDIO_LPPDMA_CH, LPPDMA_INT_TRANS_DONE);
+        NVIC_DisableIRQ(LPPDMA_IRQn);
+        __DSB();
+        __ISB();
+        LPPDMA_Close(LPPDMA);
+        LPPDMA_CLR_TD_FLAG(LPPDMA, channel_mask);
+        LPPDMA_CLR_ABORT_FLAG(LPPDMA, channel_mask);
+        NVIC_ClearPendingIRQ(LPPDMA_IRQn);
+        DMIC_Close(DMIC0);
+    }
 
     primask = __get_PRIMASK();
     __disable_irq();
@@ -680,7 +696,8 @@ bool m55m1_audio_dmic_take_block_timed(int16_t *destination, uint16_t sample_cou
     uint8_t completed_slot;
     m55m1_audio_dmic_block_timing_t local_timing;
 
-    if ((destination == NULL) || (sample_count != g_dmic_state.samples_per_block)) {
+    if ((destination == NULL) || (sample_count == 0U) ||
+        (sample_count != g_dmic_state.samples_per_block)) {
         return false;
     }
 
@@ -693,7 +710,7 @@ bool m55m1_audio_dmic_take_block_timed(int16_t *destination, uint16_t sample_cou
     }
     DMIC_DISABLE_LPPDMA(DMIC0);
     __DSB();
-    uint32_t wait = 64U;
+    uint32_t wait = M55M1_AUDIO_DMIC_DMA_IDLE_SPINS;
     while (LPPDMA_IS_CH_BUSY(LPPDMA, M55M1_AUDIO_LPPDMA_CH) && (--wait != 0U)) {
     }
     if ((wait == 0U) || (g_dmic_state.overrun_blocks != 0U) ||
@@ -745,12 +762,18 @@ void PDMA0_IRQHandler(void) {
     if (g_playback_irq_callback != NULL) {
         const uint32_t cycle = m55m1_timebase_cycles_now();
 #if M55M1_RUNTIME_TELEMETRY || M55M1_AUDIO_RELEASE_PROBE
-        if (PDMA_GET_TD_STS(PDMA0) & (1UL << M55M1_AUDIO_PDMA_CH)) {
+        if ((PDMA_GET_TD_STS(PDMA0) & (1UL << M55M1_AUDIO_PDMA_CH)) != 0U) {
             m55m1_audio_record_startup_event(AUDIO_STARTUP_TX_TD, cycle);
         }
 #endif
         g_playback_irq_callback(cycle, g_playback_irq_context);
+    } else {
+        /* Clear stale hardware flags when unbound to avoid an IRQ storm. */
+        const uint32_t channel_mask = 1UL << M55M1_AUDIO_PDMA_CH;
+        PDMA_CLR_TD_FLAG(PDMA0, channel_mask);
+        PDMA_CLR_ABORT_FLAG(PDMA0, channel_mask);
     }
+    __DSB();
 #endif
 }
 
@@ -759,7 +782,11 @@ void PDMA0_IRQHandler(void) {
 void I2S1_IRQHandler(void) {
     if (g_playback_irq_callback != NULL) {
         g_playback_irq_callback(m55m1_timebase_cycles_now(), g_playback_irq_context);
+    } else {
+        I2S_DisableInt(I2S1, I2S_IEN_TXUDFIEN_Msk);
+        I2S_CLR_INT_FLAG(I2S1, I2S_STATUS0_TXUDIF_Msk);
     }
+    __DSB();
 }
 #endif
 
@@ -787,4 +814,5 @@ void LPPDMA_IRQHandler(void) {
         g_dmic_state.active_slot ^= 1U;
         g_dmic_state.block_ready = true;
     }
+    __DSB();
 }

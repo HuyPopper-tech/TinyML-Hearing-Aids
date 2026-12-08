@@ -60,6 +60,7 @@ class CustomCaptureTests(unittest.TestCase):
             } m55m1_audio_dmic_state_t;
             static m55m1_audio_dmic_state_t g_dmic_state;
             static unsigned g_dmic_descriptors[2];
+            static bool g_dmic_clocks_enabled;
             static bool g_clock_snapshot_valid = true;
             static struct { unsigned STATUS, DMICDIV; } clock_regs = {128, 0};
             static struct { unsigned CTL, DIV; bool empty; } dmic_regs;
@@ -178,6 +179,8 @@ class CustomCaptureTests(unittest.TestCase):
             #define LPPDMA_CLR_TD_FLAG(d, mask) ((void)(d), (void)(mask))
             #define LPPDMA_CLR_ABORT_FLAG(d, mask) ((void)(d), (void)(mask))
             #define __DMB() ((void)0)
+            #define __DSB() ((void)0)
+            #define __ISB() ((void)0)
             #define DMIC_ENABLE_LPPDMA(d) ((void)(d), enable_requests())
         ''')
         harness += clock_config + start + textwrap.dedent(r'''
@@ -187,21 +190,21 @@ class CustomCaptureTests(unittest.TestCase):
                 g_clock_snapshot_valid = scenario != 6;
                 bool ok = m55m1_audio_dmic_prepare(scenario == 5 ? 99 : 0);
                 if (ok) {
-                    assert((dmic_regs.CTL & (HPF_BITS | DMIC_FIFOWIDTH_24)) == 0);
+                    assert((dmic_regs.CTL & (HPF_BITS | DMIC_FIFOWIDTH_24)) == HPF_BITS);
                     assert(!requests && !(dmic_regs.CTL & DMIC_CTL_CHEN2_Msk));
                     m55m1_audio_dmic_enable();
                 }
                 assert(!unlocked);
                 if (scenario == 0 || (!TEST_WARMUP && scenario < 4) || scenario == 6) {
-                    assert(ok && requests && !closed);
-                    assert(dmic_regs.CTL == (512u | DMIC_CTL_CHEN2_Msk));
+                    assert(ok && requests && channel && !closed);
+                    assert(dmic_regs.CTL == (512u | HPF_BITS | DMIC_CTL_CHEN2_Msk));
                     m55m1_audio_dmic_stop();
                     assert(!requests && !dma_open && !irq);
                     assert(!(dmic_regs.CTL & DMIC_CTL_CHEN2_Msk));
                     closed = false;
                     clears = descriptors = 0;
                     assert(m55m1_audio_dmic_start(0));
-                    assert(dmic_regs.CTL == (512u | DMIC_CTL_CHEN2_Msk));
+                    assert(dmic_regs.CTL == (512u | HPF_BITS | DMIC_CTL_CHEN2_Msk));
                     assert(waited == (TEST_WARMUP ? 10000u : 0u));
                 } else {
                     assert(!ok && !requests && !dma_open && !irq && !channel);

@@ -1,6 +1,6 @@
 /**
  * @file sha256.c
- * @brief Fixed-buffer SHA-256 implementation used before model interpreter creation.
+ * @brief Fixed-buffer FIPS 180-4 SHA-256 implementation.
  * @author Bui Minh Huy
  * @date 2026-07-28
  */
@@ -18,7 +18,7 @@ typedef struct {
     size_t used;
 } sha256_context_t;
 
-static const uint32_t SHA256_ROUND_CONSTANTS[64] = {
+static const uint32_t g_sha256_round_constants[64] = {
     0x428a2f98UL, 0x71374491UL, 0xb5c0fbcfUL, 0xe9b5dba5UL, 0x3956c25bUL, 0x59f111f1UL,
     0x923f82a4UL, 0xab1c5ed5UL, 0xd807aa98UL, 0x12835b01UL, 0x243185beUL, 0x550c7dc3UL,
     0x72be5d74UL, 0x80deb1feUL, 0x9bdc06a7UL, 0xc19bf174UL, 0xe49b69c1UL, 0xefbe4786UL,
@@ -31,10 +31,12 @@ static const uint32_t SHA256_ROUND_CONSTANTS[64] = {
     0x5b9cca4fUL, 0x682e6ff3UL, 0x748f82eeUL, 0x78a5636fUL, 0x84c87814UL, 0x8cc70208UL,
     0x90befffaUL, 0xa4506cebUL, 0xbef9a3f7UL, 0xc67178f2UL};
 
-static uint32_t rotate_right(uint32_t value, uint32_t bits) {
+/* Rotate 32-bit word right; caller must supply 1 <= bits <= 31 to avoid UB (<< 32). */
+static uint32_t sha256_rotate_right(uint32_t value, uint32_t bits) {
     return (value >> bits) | (value << (32U - bits));
 }
 
+/* Compress one 64-byte (512-bit) big-endian message block per FIPS 180-4. */
 static void sha256_transform(sha256_context_t *context, const uint8_t block[64]) {
     uint32_t words[64];
     uint32_t working[8];
@@ -50,22 +52,22 @@ static void sha256_transform(sha256_context_t *context, const uint8_t block[64])
                        ((uint32_t)block[index * 4U + 2U] << 8U) | (uint32_t)block[index * 4U + 3U];
     }
     for (index = 16U; index < 64U; ++index) {
-        sigma_0 = rotate_right(words[index - 15U], 7U) ^ rotate_right(words[index - 15U], 18U) ^
-                  (words[index - 15U] >> 3U);
-        sigma_1 = rotate_right(words[index - 2U], 17U) ^ rotate_right(words[index - 2U], 19U) ^
-                  (words[index - 2U] >> 10U);
+        sigma_0 = sha256_rotate_right(words[index - 15U], 7U) ^
+                  sha256_rotate_right(words[index - 15U], 18U) ^ (words[index - 15U] >> 3U);
+        sigma_1 = sha256_rotate_right(words[index - 2U], 17U) ^
+                  sha256_rotate_right(words[index - 2U], 19U) ^ (words[index - 2U] >> 10U);
         words[index] = words[index - 16U] + sigma_0 + words[index - 7U] + sigma_1;
     }
     (void)memcpy(working, context->state, sizeof(working));
     for (index = 0U; index < 64U; ++index) {
         temporary_1 = working[7] +
-                      (rotate_right(working[4], 6U) ^ rotate_right(working[4], 11U) ^
-                       rotate_right(working[4], 25U)) +
+                      (sha256_rotate_right(working[4], 6U) ^ sha256_rotate_right(working[4], 11U) ^
+                       sha256_rotate_right(working[4], 25U)) +
                       ((working[4] & working[5]) ^ ((~working[4]) & working[6])) +
-                      SHA256_ROUND_CONSTANTS[index] + words[index];
+                      g_sha256_round_constants[index] + words[index];
         temporary_2 =
-            (rotate_right(working[0], 2U) ^ rotate_right(working[0], 13U) ^
-             rotate_right(working[0], 22U)) +
+            (sha256_rotate_right(working[0], 2U) ^ sha256_rotate_right(working[0], 13U) ^
+             sha256_rotate_right(working[0], 22U)) +
             ((working[0] & working[1]) ^ (working[0] & working[2]) ^ (working[1] & working[2]));
         working[7] = working[6];
         working[6] = working[5];
@@ -82,6 +84,9 @@ static void sha256_transform(sha256_context_t *context, const uint8_t block[64])
 }
 
 void sha256_compute(const uint8_t *data, size_t length, uint8_t digest[SHA256_DIGEST_BYTES]) {
+    if ((digest == NULL) || ((data == NULL) && (length != 0U))) {
+        return;
+    }
     sha256_context_t context = {{0x6a09e667UL, 0xbb67ae85UL, 0x3c6ef372UL, 0xa54ff53aUL,
                                  0x510e527fUL, 0x9b05688cUL, 0x1f83d9abUL, 0x5be0cd19UL},
                                 0U,
@@ -102,6 +107,7 @@ void sha256_compute(const uint8_t *data, size_t length, uint8_t digest[SHA256_DI
         }
     }
 
+    // Pad with 0x80 and zeros up to byte 56, spilling into an extra block if > 56 bytes used.
     context.bit_length += (uint64_t)context.used * 8U;
     context.block[context.used++] = 0x80U;
     if (context.used > 56U) {
@@ -110,6 +116,7 @@ void sha256_compute(const uint8_t *data, size_t length, uint8_t digest[SHA256_DI
         context.used = 0U;
     }
     (void)memset(&context.block[context.used], 0, 56U - context.used);
+    // Append original bit length as a 64-bit big-endian integer in bytes 56..63.
     for (index = 0U; index < 8U; ++index) {
         context.block[63U - index] = (uint8_t)(context.bit_length >> (index * 8U));
     }

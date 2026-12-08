@@ -59,7 +59,14 @@ uint32_t m55m1_ethosu_board_cycles_now(void);
  */
 uint32_t m55m1_ethosu_board_cycles_elapsed(uint32_t start_cycle, uint32_t end_cycle);
 
-/** Foreground validation of an entire NPU-accessible SRAM range; no ownership transfer. */
+/**
+ * @brief Foreground validation that an entire range lies in NPU-accessible SRAM.
+ * @param data Base pointer of the memory region to check.
+ * @param bytes Size of the memory region in bytes.
+ * @return True when [data, data + bytes) is non-empty and inside NPU SRAM.
+ *
+ * No memory ownership is transferred.
+ */
 bool m55m1_ethosu_board_memory_is_accessible(const void *data, size_t bytes);
 
 #ifdef __cplusplus

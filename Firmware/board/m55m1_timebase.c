@@ -14,20 +14,25 @@
 
 #define M55M1_TIMEBASE_SYSTICK_MASK 0x00FFFFFFUL
 #define M55M1_TIMEBASE_CYCLE_MASK 0x01FFFFFFUL
+/* Keep delay slices safely below the ~152.5 ms 25-bit counter wrap at 220 MHz. */
+#define M55M1_TIMEBASE_DELAY_CHUNK_US 10000U
 
 static uint32_t g_cycles_per_us = 1U;
 static bool g_timebase_ready;
 
 void m55m1_timebase_init(void) {
-    if (g_timebase_ready) {
-        return;
-    }
-
+    /* Refresh cycles-per-us even if timebase was already enabled before clock reconfig. */
     g_cycles_per_us = SystemCoreClock / 1000000UL;
     if (g_cycles_per_us == 0U) {
         g_cycles_per_us = 1U;
     }
+    if (g_timebase_ready) {
+        return;
+    }
+
     const bool registers_locked = (SYS_IsRegLocked() != 0U);
+    /* Halt SysTick before switching its clock source or reprogramming reload/value. */
+    SysTick->CTRL = 0U;
     SYS_UnlockReg();
     CLK_SetSysTickClockSrc(CLK_STSEL_ST0SEL_ACLK_DIV2);
     CLK_EnableModuleClock(ST0_MODULE);
@@ -57,7 +62,9 @@ void m55m1_timebase_delay_us(uint32_t microseconds) {
     m55m1_timebase_init();
     /* Chunks remain below one counter wrap, including the 800 ms codec depop. */
     while (microseconds != 0U) {
-        const uint32_t chunk_us = (microseconds > 10000U) ? 10000U : microseconds;
+        const uint32_t chunk_us = (microseconds > M55M1_TIMEBASE_DELAY_CHUNK_US)
+                                      ? M55M1_TIMEBASE_DELAY_CHUNK_US
+                                      : microseconds;
         const uint32_t start = m55m1_timebase_cycles_now();
         while (m55m1_timebase_cycles_elapsed(start, m55m1_timebase_cycles_now()) <
                chunk_us * g_cycles_per_us) {

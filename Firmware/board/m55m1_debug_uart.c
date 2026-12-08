@@ -26,28 +26,40 @@ void m55m1_debug_uart_init(void) {
         return;
     }
 
+    const bool registers_locked = (SYS_IsRegLocked() != 0U);
     SYS_UnlockReg();
     CLK_EnableXtalRC(CLK_SRCCTL_HIRCEN_Msk);
-    CLK_WaitClockReady(CLK_STATUS_HIRCSTB_Msk);
+    if (CLK_WaitClockReady(CLK_STATUS_HIRCSTB_Msk) == 0UL) {
+        if (registers_locked) {
+            SYS_LockReg();
+        }
+        return;
+    }
     CLK_EnableModuleClock(GPIOC_MODULE);
     SetDebugUartMFP();
     CLK_SetModuleClock(DEBUG_PORT_MODULE, DEBUG_PORT_CLKSEL, DEBUG_PORT_CLKDIV);
     CLK_EnableModuleClock(DEBUG_PORT_MODULE);
     SYS_ResetModule(DEBUG_PORT_RST);
-    SYS_LockReg();
+    if (registers_locked) {
+        SYS_LockReg();
+    }
     InitDebugUart();
     g_debug_uart_initialized = true;
 }
 
 void m55m1_debug_uart_enable_tx_irq(void) {
+    NVIC_ClearPendingIRQ(DEBUG_PORT_IRQn);
     NVIC_SetPriority(DEBUG_PORT_IRQn, 3U);
     NVIC_EnableIRQ(DEBUG_PORT_IRQn);
 }
 
-#if M55M1_CUSTOM_DMIC_TEST
+#if defined(M55M1_CUSTOM_DMIC_TEST) && M55M1_CUSTOM_DMIC_TEST
 void m55m1_debug_uart_enable_tx_dma(void) {
+    const bool registers_locked = (SYS_IsRegLocked() != 0U);
     SYS_UnlockReg();
     CLK_EnableModuleClock(PDMA1_MODULE);
-    SYS_LockReg();
+    if (registers_locked) {
+        SYS_LockReg();
+    }
 }
 #endif

@@ -96,6 +96,21 @@ class FixedByteRingTests(unittest.TestCase):
                 assert(fixed_byte_ring_peek(NULL, &length) == NULL && length == 0);
                 assert(fixed_byte_ring_peek(&ring, NULL) == NULL);
                 assert(!fixed_byte_ring_consume(NULL, 1));
+
+                /* Invalid init capacities/buffers fail closed without corrupting capacity == 0 checks. */
+                fixed_byte_ring_init(&ring, storage, 6);
+                assert(ring.capacity == 0);
+                assert(!fixed_byte_ring_try_enqueue(&ring, first, 1));
+                assert(!fixed_byte_ring_try_pop(&ring, &value));
+                assert(fixed_byte_ring_count(&ring) == 0);
+
+                fixed_byte_ring_init(&ring, NULL, 8);
+                assert(ring.capacity == 0);
+                assert(!fixed_byte_ring_try_enqueue(&ring, first, 1));
+
+                fixed_byte_ring_init(&ring, storage, (size_t)0x80000000UL + 1U);
+                assert(ring.capacity == 0);
+                assert(!fixed_byte_ring_try_enqueue(&ring, first, 1));
                 return 0;
             }
             """

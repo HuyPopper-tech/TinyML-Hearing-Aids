@@ -27,12 +27,21 @@ typedef enum {
 } i2c_recovery_phase_t;
 
 typedef struct {
-    uint32_t mfp, mode, dout, pin, dinoff, pusel, smten;
+    uint32_t mfp;
+    uint32_t mode;
+    uint32_t dout;
+    uint32_t pin;
+    uint32_t dinoff;
+    uint32_t pusel;
+    uint32_t smten;
 } i2c_recovery_gpio_t;
 
 typedef struct {
     uint32_t cycle; /**< Wrapping board timebase in core-cycle units. */
-    uint8_t phase, pulse, sda, scl;
+    uint8_t phase;
+    uint8_t pulse;
+    uint8_t sda;
+    uint8_t scl;
 } i2c_recovery_event_t;
 
 /**
@@ -44,13 +53,20 @@ typedef struct {
  */
 typedef struct {
     uint32_t reset_flags;
-    i2c_recovery_gpio_t before, after;
-    uint32_t i2c_control, i2c_status, i2c_divider;
-    uint32_t gpio_clock, i2c_clock;
+    i2c_recovery_gpio_t before;
+    i2c_recovery_gpio_t after;
+    uint32_t i2c_control;
+    uint32_t i2c_status;
+    uint32_t i2c_divider;
+    uint32_t gpio_clock;
+    uint32_t i2c_clock;
     uint32_t core_hz;
-    uint32_t systick_load_before, systick_load_after;
-    uint32_t systick_source_before, systick_source_after;
-    bool attempted, released;
+    uint32_t systick_load_before;
+    uint32_t systick_load_after;
+    uint32_t systick_source_before;
+    uint32_t systick_source_after;
+    bool attempted;
+    bool released;
     uint8_t event_count;
     uint8_t pulses;              /**< Cumulative clock pulses across both attempts. */
     uint8_t first_scl_low_event; /**< First unexpected SCL-low observation, or NO_EVENT. */

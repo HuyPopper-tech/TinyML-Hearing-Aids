@@ -147,18 +147,26 @@ const i2c_recovery_trace_t *m55m1_audio_get_i2c_trace(void);
  */
 bool m55m1_audio_dmic_start(m55m1_audio_profile_t profile);
 
-/** Configure and clear capture while disabled, then enable beside the TX start.
+/**
+ * @brief Configure and clear capture while disabled, then enable beside TX start.
+ * @param profile Active audio profile.
+ * @return True when DMIC0 and LPPDMA0 scatter descriptors are prepared.
+ *
  * Foreground only. Shared APLL1 gives equal RX/TX sample rates; physical phase
- * and FIFO lead must still be measured on the custom PCB. */
+ * and FIFO lead must still be measured on the custom PCB.
+ */
 bool m55m1_audio_dmic_prepare(m55m1_audio_profile_t profile);
+
 /**
  * @brief Enable capture immediately beside TX start after successful prepare.
- * @pre Foreground only, descriptors and IRQ are ready and transport is stopped.
+ * @return None.
+ * @pre Foreground only; descriptors and IRQ are ready and transport is stopped.
  */
 void m55m1_audio_dmic_enable(void);
 
 /**
  * @brief Quiesce DMIC capture, LPPDMA requests, and the capture IRQ.
+ * @return None.
  *
  * Foreground-only. The function is idempotent and leaves no completed block
  * pending. A later capture session must call m55m1_audio_dmic_start().

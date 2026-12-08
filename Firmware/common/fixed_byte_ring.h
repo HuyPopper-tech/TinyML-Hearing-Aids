@@ -25,7 +25,8 @@ typedef struct {
  * @brief Initialize a caller-owned fixed byte ring.
  * @param ring Ring to initialize; ignored when NULL.
  * @param storage Caller-owned storage retained until the ring is no longer used.
- * @param capacity Number of bytes in storage; zero capacity rejects all messages.
+ * @param capacity Power-of-two byte capacity in `[1, 2^31]`; invalid values set
+ *                 capacity to zero so all enqueue/pop operations reject safely.
  *
  * Call before the foreground producer or ISR consumer accesses the ring. This
  * resets any queued data and has no allocation or ownership transfer.
@@ -57,6 +58,7 @@ bool fixed_byte_ring_try_pop(fixed_byte_ring_t *ring, uint8_t *value);
 
 /**
  * @brief Borrow the next contiguous consumer span without releasing its bytes.
+ * @param ring Initialized SPSC ring whose sole consumer is the caller.
  * @param length Receives the span size in bytes, or zero for empty/invalid input.
  * @return Borrowed storage, valid until this consumer calls consume or pop.
  *
@@ -67,7 +69,12 @@ const uint8_t *fixed_byte_ring_peek(const fixed_byte_ring_t *ring, size_t *lengt
 
 /**
  * @brief Release length bytes only after the consumer has finished reading them.
+ * @param ring Initialized SPSC ring whose sole consumer is the caller.
+ * @param length Number of bytes previously read from the head of the queue.
  * @return False for invalid input or a length greater than the queued byte count.
+ *
+ * Consumer-only and non-reentrant. Publishes tail with release semantics so
+ * the foreground producer may reuse those slots afterward.
  */
 bool fixed_byte_ring_consume(fixed_byte_ring_t *ring, size_t length);
 
