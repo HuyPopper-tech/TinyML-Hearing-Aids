@@ -27,8 +27,6 @@ Hardware/
 └── native_drc.json            Saved KiCad DRC report
 ```
 
-Note: `Camera.kicad_sch`, `sd-card.kicad_sch`, `led_button.kicad_sch`, `uart.kicad_sch`, and `USBC.kicad_sch` contain no placed symbols and sit outside the active five-sheet hierarchy referenced by `NuGestureAI.kicad_sch`. Active USB-C circuitry lives inside `Power_Source.kicad_sch`.
-
 ---
 
 ## Main Components
